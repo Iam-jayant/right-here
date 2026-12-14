@@ -60,7 +60,7 @@ Changed during the build: Grok was chosen first, but the paid balance was low.
 | Gemini | Existing key; free allowance | On a free-tier key [content is used to improve Google's products](https://ai.google.dev/gemini-api/docs/pricing), so made-up data only |
 | Grok | Paid terms | Low balance |
 
-**Fallback:** `gemini-3.5-flash-lite` (15 a minute, 500 a day on this key), then `gemini-3.6-flash` and `gemini-3.8-flash` (5 a minute, 20 a day), then a word search on our server, labelled on screen. A failed model is rested for a minute. When the word search finds nothing it says it could not check, never that Mum did not say it.
+**Fallback:** `gemini-3.1-flash-lite`, then `gemini-3.5-flash-lite`, then a word search on our server, labelled on screen. A failed model is rested for a minute. When the word search finds nothing it says it could not check, never that Mum did not say it.
 
 ### Voice style
 
