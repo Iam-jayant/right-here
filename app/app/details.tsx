@@ -1,20 +1,23 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, Stack, router } from 'expo-router';
 import { useState } from 'react';
 import { useStore } from '../src/store';
-import { Button, Field, Screen, T } from '../src/ui';
+import { Field, HeaderButton, Screen, T } from '../src/ui';
 
 export default function Details() {
   const { guide, token, change } = useStore();
   const [child, setChild] = useState(guide?.child);
   const [message, setMessage] = useState('');
-  if (!token) return <Redirect href="/unlock" />;
+  if (!token) return <Redirect href="/guide" />;
   if (!child) return null;
   const set = (key: keyof typeof child) => (value: string) => setChild({ ...child, [key]: value });
 
   return (
-    <Screen
-      footer={<Button kind="primary" label="Save" onPress={() => change('/child', 'PUT', child).then(() => router.back(), (e) => setMessage(e.message))} />}
-    >
+    <Screen>
+      <Stack.Screen
+        options={{
+          headerRight: () => <HeaderButton label="Save" onPress={() => change('/child', 'PUT', child).then(() => router.back(), (e) => setMessage(e.message))} />,
+        }}
+      />
       {message ? <T live>{message}</T> : null}
       <Field label="Child's name" value={child.name} onChangeText={set('name')} />
       <Field label="Your name" value={child.mumName} onChangeText={set('mumName')} />

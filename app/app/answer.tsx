@@ -3,21 +3,21 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useStore } from '../src/store';
-import { Banner, Button, CallButton, Row, Screen, T, useColors } from '../src/ui';
+import { Banner, Button, CallButton, Screen, T, useColors } from '../src/ui';
 import { PlayButton } from '../src/voice';
 
 const date = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
 
-/** Mum's words look like the note she would leave on the kitchen table. Nothing else in the app looks like this. */
+/** Mum's words, large, signed with her name. */
 function MumNote({ note, quote, mumName }: { note: Note; quote?: Match; mumName: string }) {
   const c = useColors();
   // Highlighting everything would point at nothing.
   const part = quote && (quote.quoteStart > 0 || quote.quoteEnd < note.body.trimEnd().length) ? quote : undefined;
   return (
     <View style={styles.wrap}>
-      <View style={[styles.paper, { backgroundColor: c.paper }]}>
-        <Text accessibilityRole="header" style={[styles.title, { color: c.paperSoft }]}>{note.title}</Text>
-        <Text accessibilityLiveRegion="polite" style={[styles.words, { color: c.paperInk }]}>
+      <T kind="title">{note.title}</T>
+      <View style={[styles.card, { backgroundColor: c.cell }]}>
+        <Text accessibilityLiveRegion="polite" style={[styles.words, { color: c.text }]}>
           {part ? (
             <>
               {note.body.slice(0, part.quoteStart)}
@@ -26,9 +26,9 @@ function MumNote({ note, quote, mumName }: { note: Note; quote?: Match; mumName:
             </>
           ) : note.body}
         </Text>
-        <Text style={[styles.signature, { color: c.paperInk }]}>{mumName}</Text>
-        <Text style={[styles.date, { color: c.paperSoft }]}>
-          {date(note.updatedAt)}{note.edited ? '. Words corrected after recording' : ''}
+        <View style={[styles.rule, { backgroundColor: c.line }]} />
+        <Text style={[styles.signed, { color: c.soft }]}>
+          {mumName}’s words, {date(note.updatedAt)}{note.edited ? '. Corrected after recording' : ''}
         </Text>
       </View>
       {note.audioPath ? <PlayButton path={note.audioPath} name={mumName} /> : null}
@@ -50,7 +50,7 @@ export default function Answer() {
   const message = {
     not_covered: `${child.mumName} has not told me about this.`,
     dose: `I do not answer medicine or dose questions. Check the emergency steps or call ${child.mumName}.`,
-    unavailable: 'I cannot look this up right now. Use the notes on the first screen, or call.',
+    unavailable: 'I cannot look this up right now. Use Quick help on the Home screen, or call.',
   } as const;
 
   return (
@@ -58,29 +58,25 @@ export default function Answer() {
       footer={
         <>
           {more ? <Button label="Still not better? Show another note" onPress={() => setIndex(index + 1)} /> : null}
-          <Row>
-            <Button grow kind="dangerTint" icon={{ ios: 'cross.case.fill', other: 'medical_services' }} label="Emergency" onPress={() => router.push('/emergency')} />
-            <CallButton grow kind="primary" name={child.mumName} number={child.mumPhone} />
-          </Row>
+          <CallButton kind="primary" name={child.mumName} number={child.mumPhone} />
+          <Button label="Emergency steps" onPress={() => { router.back(); router.navigate('/emergency'); }} />
         </>
       }
     >
       {!tapped && asked ? <T kind="soft">You asked: {asked.question}</T> : null}
-      {result?.basic ? <Banner icon={{ ios: 'magnifyingglass', other: 'search' }}>Found by a simple word search. Check that it fits.</Banner> : null}
-      {result?.conflict ? <Banner icon={{ ios: 'exclamationmark.triangle', other: 'warning' }}>Two notes disagree. The newest is first. Call to check.</Banner> : null}
+      {result?.basic ? <Banner>Found by a simple word search. Check that it fits.</Banner> : null}
+      {result?.conflict ? <Banner>Two notes disagree. The newest is first. Call to check.</Banner> : null}
       {tapped ? <MumNote note={tapped} mumName={child.mumName} /> : null}
       {match ? <MumNote key={match.note.id} note={match.note} quote={match} mumName={child.mumName} /> : null}
       {result && result.status !== 'answered' && result.status !== 'emergency' ? <T kind="title" live>{message[result.status]}</T> : null}
-      {(match && !more) || tapped ? <T kind="soft" center>Still not better? Call {child.mumName}.</T> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: 12 },
-  paper: { borderRadius: 16, padding: 24, gap: 16 },
-  title: { fontSize: 15, fontWeight: '600' },
-  words: { fontSize: 26, lineHeight: 38 },
-  signature: { fontSize: 22, fontWeight: '600', textAlign: 'right' },
-  date: { fontSize: 13, textAlign: 'right', marginTop: -12 },
+  wrap: { gap: 14 },
+  card: { borderRadius: 14, padding: 20, gap: 16 },
+  words: { fontSize: 25, lineHeight: 36 },
+  rule: { height: StyleSheet.hairlineWidth },
+  signed: { fontSize: 15 },
 });

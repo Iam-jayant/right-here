@@ -3,7 +3,7 @@ import {
 } from 'expo-audio';
 import { File } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { request } from './api';
 import { useStore } from './store';
 import { Button, Icon, T, tap, useColors } from './ui';
@@ -97,31 +97,83 @@ function useTalk(maxSeconds: number, onHeard: (heard: Heard) => void) {
   };
 }
 
-export function TalkButton({ label, maxSeconds, onHeard }: { label: string; maxSeconds: number; onHeard: (heard: Heard) => void }) {
+/** The ask bar: type, or hold or tap the microphone inside it. */
+export function AskBar({ busy, onSend, onNote }: { busy: boolean; onSend: (text: string) => void; onNote: (note: string) => void }) {
   const c = useColors();
-  const { state, error, pressIn, pressOut } = useTalk(maxSeconds, onHeard);
+  const [text, setText] = useState('');
+  const { state, error, pressIn, pressOut } = useTalk(30, (heard) => {
+    if (!heard.text) return onNote('Voice to text is off in demo mode. Type instead.');
+    // Unsure hearing is left in the box to check, not sent.
+    if (heard.confidence < 0.7) {
+      setText(heard.text);
+      return onNote('I may have heard this wrong. Check the words, then send.');
+    }
+    onNote('');
+    onSend(heard.text);
+  });
   const recording = state === 'recording';
-  const busy = state === 'starting' || state === 'sending';
-  const text = recording ? 'Listening. Let go or tap to stop' : state === 'sending' ? 'One moment' : label;
+  const typed = text.trim().length > 0 && !recording;
+  const submit = () => {
+    if (!typed) return;
+    onSend(text);
+    setText('');
+  };
 
   return (
-    <View style={styles.talk}>
-      {error ? <T kind="soft" live center>{error}</T> : null}
+    <View style={styles.wrap}>
+      <View style={[styles.bar, { backgroundColor: c.cell, borderColor: recording ? c.red : c.line }]}>
+        <TextInput
+          accessibilityLabel="What is happening?"
+          placeholder={recording ? 'Listening. Tap to stop' : state === 'sending' || busy ? 'One moment' : 'What is happening?'}
+          placeholderTextColor={c.soft}
+          value={text}
+          onChangeText={setText}
+          onSubmitEditing={submit}
+          returnKeyType="send"
+          maxLength={500}
+          style={[styles.input, { color: c.text }]}
+        />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={typed ? 'Send' : recording ? 'Stop recording' : 'Speak. Hold or tap'}
+          disabled={state === 'sending' || busy}
+          onPressIn={typed ? undefined : pressIn}
+          onPressOut={typed ? undefined : pressOut}
+          onPress={typed ? submit : undefined}
+          style={[styles.round, { backgroundColor: recording ? c.red : c.accent, opacity: state === 'sending' || busy ? 0.5 : 1 }]}
+        >
+          <Icon
+            name={typed ? { ios: 'arrow.up', other: 'arrow_upward' } : recording ? { ios: 'stop.fill', other: 'stop' } : { ios: 'mic.fill', other: 'mic' }}
+            size={26}
+            color={recording ? '#FFFFFF' : c.onAccent}
+          />
+        </Pressable>
+      </View>
+      {error ? <T kind="soft" live>{error}</T> : null}
+    </View>
+  );
+}
+
+/** A full-width record button, for longer notes. */
+export function RecordButton({ onHeard }: { onHeard: (heard: Heard) => void }) {
+  const c = useColors();
+  const { state, error, pressIn, pressOut } = useTalk(120, onHeard);
+  const recording = state === 'recording';
+  const ink = recording ? '#FFFFFF' : c.onAccent;
+  return (
+    <View style={styles.wrap}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={recording ? 'Stop recording' : label}
-        accessibilityState={{ busy }}
+        accessibilityLabel={recording ? 'Stop recording' : 'Record. Hold or tap'}
         disabled={state === 'sending'}
         onPressIn={pressIn}
         onPressOut={pressOut}
-        style={({ pressed }) => [
-          styles.mic,
-          { backgroundColor: recording ? c.red : c.accent, opacity: busy ? 0.5 : 1, transform: [{ scale: pressed || recording ? 0.95 : 1 }] },
-        ]}
+        style={[styles.record, { backgroundColor: recording ? c.red : c.accent, opacity: state === 'sending' ? 0.5 : 1 }]}
       >
-        <Icon name={recording ? { ios: 'stop.fill', other: 'stop' } : { ios: 'mic.fill', other: 'mic' }} size={36} color={recording ? '#FFFFFF' : c.onAccent} />
+        <Icon name={recording ? { ios: 'stop.fill', other: 'stop' } : { ios: 'mic.fill', other: 'mic' }} size={24} color={ink} />
+        <Text style={[styles.recordText, { color: ink }]}>{recording ? 'Stop' : state === 'sending' ? 'One moment' : 'Record'}</Text>
       </Pressable>
-      <T kind="soft" live center>{text}</T>
+      {error ? <T kind="soft" live center>{error}</T> : null}
     </View>
   );
 }
@@ -143,6 +195,10 @@ export function PlayButton({ path, name }: { path: string; name: string }) {
 }
 
 const styles = StyleSheet.create({
-  talk: { alignItems: 'center', gap: 8 },
-  mic: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center' },
+  wrap: { gap: 8 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 32, paddingLeft: 20, paddingRight: 6, minHeight: 64 },
+  input: { flex: 1, fontSize: 19, paddingVertical: 12, minWidth: 0 },
+  round: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  record: { flexDirection: 'row', gap: 10, minHeight: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  recordText: { fontSize: 17, fontWeight: '600' },
 });

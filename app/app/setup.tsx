@@ -17,34 +17,31 @@ function Form() {
   const [failed, setFailed] = useState(false);
 
   return (
-    <Screen
-      footer={
-        <Button
-          kind="primary"
-          label={busy ? 'Connecting' : 'I understand. Connect'}
-          disabled={busy || !code.trim()}
-          onPress={async () => {
-            setBusy(true);
-            const ok = await connect({ server: server.trim().replace(/\/$/, ''), code: code.trim() });
-            setBusy(false);
-            setFailed(!ok);
-            if (!ok) setAdvanced(true);
-            else router.replace('/');
-          }}
-        />
-      }
-    >
+    <Screen>
       <Section title="Before you start">
-        <Item label="Recordings go to Deepgram to be written down" icon={{ ios: 'waveform', other: 'graphic_eq' }} />
-        <Item label="Notes and questions go to Google to find the right note" icon={{ ios: 'magnifyingglass', other: 'search' }} />
-        <Item label="Not a medical device. It never calls anyone by itself" icon={{ ios: 'cross.case', other: 'medical_services' }} />
-        <Item label="Mum can delete everything at any time" icon={{ ios: 'trash', other: 'delete' }} />
+        <Item label="Recordings go to Deepgram to be written down" />
+        <Item label="Notes and questions go to Google to find the right note" />
+        <Item label="Not a medical device. It never calls anyone by itself" />
+        <Item label="Mum can delete everything at any time" />
       </Section>
       <Field label="Family code" value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false} />
       {failed ? <T live>{problem || 'Could not connect.'}</T> : null}
       {advanced ? <Field label="Server address" value={server} onChangeText={setServer} autoCapitalize="none" autoCorrect={false} keyboardType="url" /> : (
-        <Button kind="plain" label="Change server address" onPress={() => setAdvanced(true)} />
+        <Section><Item tone="accent" label="Change server address" onPress={() => setAdvanced(true)} /></Section>
       )}
+      <Button
+        kind="primary"
+        label={busy ? 'Connecting' : 'I understand. Connect'}
+        disabled={busy || !code.trim()}
+        onPress={async () => {
+          setBusy(true);
+          const ok = await connect({ server: server.trim().replace(/\/$/, ''), code: code.trim() });
+          setBusy(false);
+          setFailed(!ok);
+          if (!ok) setAdvanced(true);
+          else router.replace('/');
+        }}
+      />
     </Screen>
   );
 }

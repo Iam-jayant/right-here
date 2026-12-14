@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useStore } from './store';
 
-/** Asks a question and opens the right screen. `leave` closes the typing sheet first. */
-export function useSend(leave = false) {
+/** Asks a question and opens the right screen. */
+export function useSend() {
   const { ask } = useStore();
   const [busy, setBusy] = useState(false);
   return {
@@ -13,8 +13,8 @@ export function useSend(leave = false) {
       setBusy(true);
       const result = await ask(text.trim());
       setBusy(false);
-      if (leave) router.back();
-      router.push(result.status === 'emergency' ? { pathname: '/emergency', params: { id: result.protocolId ?? '' } } : '/answer');
+      if (result.status === 'emergency') router.navigate({ pathname: '/emergency', params: { id: result.protocolId ?? '' } });
+      else router.push('/answer');
     },
   };
 }

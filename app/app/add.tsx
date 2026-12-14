@@ -2,8 +2,8 @@ import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { newId } from '../src/api';
 import { useStore } from '../src/store';
-import { Button, Field, Item, Screen, Section, T, Toggle, confirm } from '../src/ui';
-import { TalkButton } from '../src/voice';
+import { Field, HeaderButton, Item, Screen, Section, T, Toggle, confirm } from '../src/ui';
+import { RecordButton } from '../src/voice';
 
 const PROMPTS = ['What upsets {name}?', 'What helps {name} calm down?', 'What must never happen?', 'How does bedtime go?'];
 
@@ -22,7 +22,7 @@ export default function Add() {
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
 
-  if (!token) return <Redirect href={{ pathname: '/unlock', params: { next: 'add' } }} />;
+  if (!token) return <Redirect href="/guide" />;
   const name = guide?.child.name ?? 'your child';
   const heading = params.question ? `Someone asked: “${params.question}”` : prompt;
 
@@ -43,12 +43,15 @@ export default function Add() {
   });
 
   return (
-    <Screen footer={<Button kind="primary" label={saving ? 'Saving' : 'This is right. Save'} disabled={saving || !body.trim()} onPress={save} />}>
-      <Stack.Screen options={{ title: existing ? 'Edit note' : 'New note' }} />
+    <Screen>
+      <Stack.Screen
+        options={{
+          title: existing ? 'Edit note' : 'New note',
+          headerRight: () => <HeaderButton label={saving ? 'Saving' : 'Save'} disabled={saving || !body.trim()} onPress={save} />,
+        }}
+      />
       {heading ? <T kind="title">{heading}</T> : null}
-      <TalkButton
-        label="Hold or tap, and say it"
-        maxSeconds={120}
+      <RecordButton
         onHeard={(heard) => {
           setAudioId(heard.audioId);
           if (!heard.text) return setMessage('Your voice is saved. Voice to text is off in demo mode, so type the words.');
@@ -57,7 +60,7 @@ export default function Add() {
         }}
       />
       {message ? <T live center>{message}</T> : null}
-      <Field label="What should the person looking after them do?" value={body} onChangeText={setBody} multiline maxLength={2000} />
+      <Field label="What should they do?" placeholder="Say it, or type it here" value={body} onChangeText={setBody} multiline maxLength={2000} />
       <Field label="Short title (optional)" value={title} onChangeText={setTitle} maxLength={80} />
       <Section>
         <Toggle label="Show on the first screen" value={isSituation} onChange={setSituation} />
@@ -71,7 +74,7 @@ export default function Add() {
       {existing ? (
         <Section>
           <Item
-            danger
+            tone="danger"
             label="Delete note"
             onPress={() => confirm('Delete this note?', 'The words and the recording will be removed.', 'Delete', () => run(() => change(`/notes/${id}`, 'DELETE')))}
           />
