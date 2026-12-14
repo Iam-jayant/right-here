@@ -11,11 +11,13 @@ flowchart TD
   C --> D[Save note]
   A --> E[Type and confirm emergency steps]
 
+  S[Caretaker taps a situation] --> J
   F[Caretaker speaks or types a question] --> G{Emergency words?}
   G -- yes --> H[Show Mum's emergency steps, word for word]
   G -- no --> I{Covered by a note?}
   I -- yes --> J[Show her words, date and voice]
   I -- no --> K[Mum has not told me this: Call Mum]
+  K --> L[Question returns to Mum to record]
 ```
 
 ## Architecture
@@ -50,16 +52,13 @@ API keys stay on the server. The app never holds them.
 
 ## Screens
 
-| Who | Screen | What it does |
+| Screen | Who | Contents |
 | --- | --- | --- |
-| Caretaker | Ask (home) | One large talk button, text box, emergency button, Call Mum |
-| Caretaker | Answer | Mum's words, when she said it, play button |
-| Caretaker | In my own words | The child's likes and fears |
-| Mum | Record | Speak or type, correct, save |
-| Mum | Notes | Edit or delete notes |
-| Mum | Emergency | Steps, phone number, emergency service number |
+| Help (opens first) | Caretaker | Situation buttons, talk or type, Emergency, Call Mum, "In my own words" card |
+| Add | Mum | Guided questions or a free note, then check and save |
+| Guide | Mum | Notes, emergency steps, unanswered questions, Practise |
 
-The app opens on the caretaker screen. Changing anything needs the PIN.
+Add and Guide need the PIN. Audio never plays by itself. An answer offers "Still not better", which shows the next matching note if there is one, and Call Mum.
 
 ## Data
 

@@ -29,7 +29,7 @@ Forces:
 | Validation | Zod on every request and every model reply |
 | Tests | Vitest, plus a script of hostile questions |
 
-The speech and model providers each sit behind one small interface, so either can be swapped.
+The speech and model providers each sit behind one small interface, so either can be swapped. Only one of each is built.
 
 ## The key rule
 
@@ -57,7 +57,7 @@ At $0.0043 per minute, $200 covers far more audio than this project needs.
 | Grok | Paid key already available | Structured output must be tested on the chosen model |
 | Gemini free tier | No cost | [Free-tier content is used to improve Google's products](https://ai.google.dev/gemini-api/docs/pricing); unsuitable for a child's health details |
 
-The model name is a setting. Start with a low-latency Grok model and test it against the hostile questions before fixing it. Gemini stays a possible second provider.
+The model name is a setting. Start with a low-latency Grok model and test it against the hostile questions before fixing it. A second provider is out of scope.
 
 ### Voice style
 

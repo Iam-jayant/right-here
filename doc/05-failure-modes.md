@@ -20,4 +20,6 @@ These are expected from the design. Nothing here is tested yet; update each row 
 | Caretaker tries to edit | PIN needed | A shared or guessed PIN | Real accounts, attempt limits |
 | No internet or server down | Emergency steps and phone number cached on the phone | No new answers | Offline note search |
 | Double tap on save or ask | Disable while sending; ignore repeats | | |
+| Guide nearly empty | Guided start; "not covered" and Call Mum | Mum may skip it | Remind her before she goes out |
+| Sound upsets the child | Nothing plays by itself | A tap still plays aloud | Ask Mum whether to hide audio |
 | Child hurt and no protocol set | Call Mum and the emergency number | | Require a protocol at setup |

@@ -14,11 +14,11 @@ Most of what keeps a child calm and safe lives in one parent's head: what upsets
 
 ## How it works
 
-1. Mum speaks a note: "When she covers her ears and rocks, it is too loud. Take her to her room and give her the blue blanket."
-2. The app shows what it understood. She corrects it if needed and saves.
-3. The caretaker asks by voice or text: "She is rocking and covering her ears. What do I do?"
-4. The app answers from Mum's notes, shows when she said it and plays her voice.
-5. If no note covers the question, it says Mum has not told it about this and shows a **Call Mum** button.
+1. Mum answers a few spoken questions, or records a note whenever something happens.
+2. The app shows what it heard. She corrects it and saves.
+3. The caretaker taps a situation, or asks by voice or text.
+4. The app shows Mum's words and when she said it, and plays her voice on tap.
+5. If no note covers it, the app says so, shows **Call Mum**, and later asks Mum to fill the gap.
 
 ## Rules it never breaks
 
@@ -32,10 +32,11 @@ Most of what keeps a child calm and safe lives in one parent's head: what upsets
 | In | Out |
 | --- | --- |
 | One child, Mum and a caretaker | Several children or families |
-| Voice and text notes and questions | Recording phone calls |
-| Emergency steps and Call Mum button | Automatic calls or emergency services |
-| Child's "In my own words" section | Medical diagnosis or dosing advice |
-| Made-up data | Real family or medical records |
+| Situation buttons, voice and text | Realtime voice conversation |
+| Emergency steps and Call Mum, offline | Automatic calls or emergency services |
+| Child's "In my own words" card | A separate app area for the child |
+| Guided start and unanswered questions | Medical diagnosis or dosing advice |
+| English, made-up data | Other languages, real records |
 
 ## Demo story
 
