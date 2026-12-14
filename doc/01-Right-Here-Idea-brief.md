@@ -25,6 +25,8 @@ Most of what keeps a child calm and safe lives in one parent's head: what upsets
 - Answers come only from Mum's notes. It does not guess or add medical advice.
 - Emergency steps are typed and confirmed by Mum, ideally from the doctor, and shown word for word.
 - It never claims to be calling anyone when it is not.
+- Only Mum can change anything, behind a PIN.
+- Nothing plays aloud by itself.
 - Text works wherever voice works.
 
 ## Scope

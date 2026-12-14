@@ -14,7 +14,9 @@ flowchart TD
   S[Caretaker taps a situation] --> J
   F[Caretaker speaks or types a question] --> G{Emergency words?}
   G -- yes --> H[Show Mum's emergency steps, word for word]
-  G -- no --> I{Covered by a note?}
+  G -- no --> M{Asks about a dose?}
+  M -- yes --> N[Only confirmed protocols and Call Mum]
+  M -- no --> I{Covered by a note?}
   I -- yes --> J[Show her words, date and voice]
   I -- no --> K[Mum has not told me this: Call Mum]
   K --> L[Question returns to Mum to record]
@@ -26,7 +28,7 @@ flowchart TD
 flowchart LR
   subgraph Phone[Expo app]
     UI[Screens]
-    Cache[Offline copy of emergency steps and Mum's number]
+    Cache[Saved copy of the guide for offline use]
   end
   subgraph Server[Node backend]
     API[HTTP API]
@@ -74,4 +76,5 @@ Data model, API and the answer pipeline are in the [technical design](07-technic
 
 - Only made-up data is used.
 - Keys live in a `.env` file that is never committed.
-- Before real use it would need accounts, encryption, consent and data deletion.
+- Mum can delete everything with one action.
+- Before real use it would need accounts, encryption and consent.

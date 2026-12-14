@@ -146,6 +146,8 @@ JSON unless noted. Errors are `{ "error": { "code": "...", "message": "..." } }`
 | `DELETE /data` | Mum | Delete everything |
 | `POST /assist/split`, `/assist/follow-up`, `/assist/conflicts` | Mum | Later extras |
 
+The child, the PIN and sample notes are created by `npm run seed`, with the PIN and family code taken from `.env`.
+
 Note IDs are made by the phone, so a double tap or a retry writes the same note once.
 
 ### `POST /ask`
@@ -191,7 +193,7 @@ sequenceDiagram
 
 1. **Emergency rules.** A list of phrases plus each protocol's trigger words. A match shows the protocol and stops.
 2. **Dose rules.** Words about amounts or giving medicine. Returns confirmed protocols and Call Mum, with no model call.
-3. **Model call.** Send the question and every active note.
+3. **Model call.** Send the question and every note written by Mum. The child's own words are shown only on their card, never as Mum's advice.
 4. **Quote check.** For each match: the note exists, the quote has at least three words and appears in that note after normalising case, spacing and quote marks. Failures are dropped.
 5. **Result.** The screen text is cut from the stored note using the offsets, never from the model's reply.
 6. **Log.** Save the question and outcome. `not_covered` goes to Mum's list. Practice runs are not logged.
@@ -339,6 +341,6 @@ The first limit reached is prompt size, not the server.
 | 3. Database, guide, emergency, Call Mum | Works with the network off |
 | 4. PIN, add and check notes | A spoken note survives a restart |
 | 5. Situation buttons, ask pipeline | Covered and uncovered questions behave |
-| 6. Unanswered questions, guided start | A gap can be filled from the list |
+| 6. Unanswered questions, guided start, data notice, delete everything | A gap can be filled from the list |
 | 7. Hostile set, accessibility, README | Measures recorded |
 | 8. Extras | Only if time remains |

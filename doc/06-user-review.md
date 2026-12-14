@@ -16,7 +16,7 @@ A review of the design as Mum and as the caretaker. No real parent or caretaker 
 ## The questions
 
 ### Are we using AI fully?
-Not before this review: it only transcribed and picked notes. It now also helps Mum build a better guide:
+The first design only transcribed and picked notes. The plan adds help for Mum in building a better guide. Unanswered questions come early; the other three are built last and cut first:
 - splits one long voice note into separate notes, each made of her exact words
 - asks a follow-up when a note is vague ("You said calm her. How?")
 - warns her when a new note disagrees with an old one
@@ -71,7 +71,7 @@ Not for a real family yet. Before first use the app says plainly:
 - it is not a medical device and does not call anyone by itself
 - everything can be deleted with one action
 
-Still needed for real use: accounts, encryption, access that ends when a visit ends, a check of both providers' data terms (including opting out of model training), and testing with parents.
+Still needed for real use: accounts, encryption, access that ends when a visit ends, a check of both providers' data terms (including confirming that nothing is used for model training), and testing with parents.
 
 ## Tightened scope
 
