@@ -63,6 +63,10 @@ Research on parents and caretakers, then an idea brief, stack and system design,
 | Family code or PIN shared | PIN limited to five tries | Accounts, access that expires |
 | Free Gemini tier | Google may use what is sent; made-up data only | Paid tier before real use |
 
+## Accessibility
+
+Built toward WCAG 2.1 AA: screen reader labels and announcements, contrast of at least 4.5 to 1 for text, large targets, text that follows the phone's size, both orientations, and no sound that starts by itself. Checked in a browser; VoiceOver, TalkBack and large text on a real phone are still to be tested.
+
 ## Left out
 
 Several children, languages other than English, live voice conversation, automatic calls, encryption at rest, user accounts, splitting long notes, follow-up questions to Mum and a practice mode. Not yet tested: recording, playback and calling on a real phone, screen readers, very large text, and real parents.

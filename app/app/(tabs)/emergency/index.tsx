@@ -47,7 +47,7 @@ function Timer() {
       <View style={styles.fill} />
       <Button
         kind={started === null ? 'primary' : 'secondary'}
-        label={started === null ? 'Start timer' : 'Reset'}
+        label={started === null ? 'Start timer' : 'Reset timer'}
         onPress={() => {
           tap();
           setNow(Date.now());
@@ -66,7 +66,15 @@ export default function Emergency() {
   const all = guide?.protocols ?? [];
   // The steps that matched a question come first; the others stay available.
   const shown = [...all].sort((a, b) => Number(b.id === id) - Number(a.id === id));
+  const [reading, setReading] = useState<string | null>(null);
   useEffect(() => () => void Speech.stop(), []);
+
+  function read(id: string, text: string) {
+    Speech.stop();
+    if (reading === id) return setReading(null);
+    setReading(id);
+    Speech.speak(text, { onDone: () => setReading(null) });
+  }
 
   return (
     <Screen>
@@ -80,15 +88,15 @@ export default function Emergency() {
         <Card key={p.id} title={p.title} icon={{ ios: 'cross.case.fill', other: 'medical_services' }} hue="red">
           <Timer />
           {p.steps.map((step, i) => (
-            <View key={i} style={styles.step}>
-              <View style={styles.dot}><Text style={styles.digit}>{i + 1}</Text></View>
+            <View key={i} accessible accessibilityLabel={`Step ${i + 1} of ${p.steps.length}. ${step}`} style={styles.step}>
+              <View style={styles.dot}><Text maxFontSizeMultiplier={1.2} style={styles.digit}>{i + 1}</Text></View>
               <Text style={[styles.words, { color: c.text }]}>{step}</Text>
             </View>
           ))}
           <Button
-            icon={{ ios: 'speaker.wave.2.fill', other: 'volume_up' }}
-            label="Read aloud"
-            onPress={() => { Speech.stop(); Speech.speak(p.steps.join(' ')); }}
+            icon={reading === p.id ? { ios: 'stop.fill', other: 'stop' } : { ios: 'speaker.wave.2.fill', other: 'volume_up' }}
+            label={reading === p.id ? 'Stop reading' : 'Read aloud'}
+            onPress={() => read(p.id, p.steps.join(' '))}
           />
         </Card>
       ))}
@@ -103,7 +111,7 @@ const styles = StyleSheet.create({
   callIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   callNumber: { color: '#FFFFFF', fontSize: 30, lineHeight: 36, fontWeight: '700' },
   callHint: { color: '#FFFFFF', fontSize: 15, lineHeight: 20 },
-  timer: { flexDirection: 'row', alignItems: 'center', borderRadius: 14, padding: 8, paddingLeft: 16, gap: 12 },
+  timer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', borderRadius: 14, padding: 8, paddingLeft: 16, gap: 12 },
   time: { fontSize: 34, fontWeight: '600', fontVariant: ['tabular-nums'] },
   step: { flexDirection: 'row', gap: 14 },
   dot: { width: 30, height: 30, borderRadius: 15, backgroundColor: hues.red, alignItems: 'center', justifyContent: 'center' },

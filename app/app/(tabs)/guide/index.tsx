@@ -2,33 +2,9 @@ import type { Question } from '@right-here/shared';
 import { Stack, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { request } from '../../../src/api';
+import { PinPrompt } from '../../../src/pin';
 import { useStore } from '../../../src/store';
-import { Button, Field, HeaderButton, Item, Screen, Section, T, confirm } from '../../../src/ui';
-
-function Locked() {
-  const { unlock, guide } = useStore();
-  const [pin, setPin] = useState('');
-  const [error, setError] = useState('');
-
-  async function submit() {
-    try {
-      await unlock(pin);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-    setPin('');
-  }
-
-  return (
-    <Screen>
-      <Stack.Screen options={{ title: 'Guide', headerRight: undefined }} />
-      <T kind="soft">Only {guide?.child.mumName ?? 'Mum'} can change the guide.</T>
-      <Field label="Enter your PIN" value={pin} onChangeText={setPin} secureTextEntry keyboardType="number-pad" maxLength={12} onSubmitEditing={submit} />
-      {error ? <T live>{error}</T> : null}
-      <Button kind="primary" label="Unlock" disabled={!pin} onPress={submit} />
-    </Screen>
-  );
-}
+import { HeaderButton, Item, Screen, Section, T, confirm } from '../../../src/ui';
 
 export default function GuideScreen() {
   const { guide, token, connection, change, lock } = useStore();
@@ -40,7 +16,7 @@ export default function GuideScreen() {
   }, [connection, token]);
   useFocusEffect(loadQuestions);
 
-  if (!token || !guide) return <Locked />;
+  if (!token || !guide) return <PinPrompt title="Guide" message={`Only ${guide?.child.mumName ?? 'Mum'} can change the guide.`} />;
   const run = (p: Promise<unknown>) => p.then(() => { setMessage(''); loadQuestions(); }, (e) => setMessage(e.message));
 
   return (

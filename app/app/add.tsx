@@ -1,6 +1,7 @@
-import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { newId } from '../src/api';
+import { PinPrompt } from '../src/pin';
 import { useStore } from '../src/store';
 import { Field, HeaderButton, Item, Screen, Section, T, Toggle, confirm } from '../src/ui';
 import { RecordButton } from '../src/voice';
@@ -22,7 +23,7 @@ export default function Add() {
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
 
-  if (!token) return <Redirect href="/guide" />;
+  if (!token) return <PinPrompt title="New note" message="The guide locked. Enter your PIN to carry on. Your words are kept." />;
   const name = guide?.child.name ?? 'your child';
   const heading = params.question ? `Someone asked: “${params.question}”` : prompt;
 
@@ -60,6 +61,7 @@ export default function Add() {
         }}
       />
       {message ? <T live center>{message}</T> : null}
+      {!body.trim() ? <T kind="soft">Record or type something to save.</T> : null}
       <Field label="What should they do?" placeholder="Say it, or type it here" value={body} onChangeText={setBody} multiline maxLength={2000} />
       <Field label="Short title (optional)" value={title} onChangeText={setTitle} maxLength={80} />
       <Section>

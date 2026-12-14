@@ -1,6 +1,7 @@
-import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { newId } from '../src/api';
+import { PinPrompt } from '../src/pin';
 import { useStore } from '../src/store';
 import { Field, HeaderButton, Item, Screen, Section, T, confirm } from '../src/ui';
 
@@ -16,7 +17,7 @@ export default function ProtocolScreen() {
   const [steps, setSteps] = useState(existing?.steps.join('\n') ?? '');
   const [message, setMessage] = useState('');
 
-  if (!token) return <Redirect href="/guide" />;
+  if (!token) return <PinPrompt title="Emergency steps" message="The guide locked. Enter your PIN to carry on. Your steps are kept." />;
   const run = (p: Promise<unknown>) => p.then(() => router.back(), (e) => setMessage(e.message));
   const ready = title.trim() && split(triggers, /,/).length && split(steps, /\n/).length;
 
@@ -34,7 +35,7 @@ export default function ProtocolScreen() {
           ),
         }}
       />
-      <T kind="soft">Check every step before you save.</T>
+      <T kind="soft">Fill in all three boxes, then check every step before you save.</T>
       {message ? <T live>{message}</T> : null}
       <Field label="Name of the emergency" value={title} onChangeText={setTitle} />
       <Field label="Words that should show these steps, separated by commas" value={triggers} onChangeText={setTriggers} autoCapitalize="none" />

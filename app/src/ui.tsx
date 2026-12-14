@@ -3,6 +3,7 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Children, type ReactNode } from 'react';
 import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions, type ColorValue, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAnnounce } from './a11y';
 import { hues, useColors, type Hue } from './theme';
 
 export { useColors };
@@ -24,7 +25,12 @@ export function confirm(title: string, message: string, action: string, run: () 
 export type IconName = { ios: string; other: string };
 export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color: ColorValue }) {
   const symbol = { ios: name.ios, android: name.other, web: name.other } as SymbolViewProps['name'];
-  return <SymbolView name={symbol} size={size} tintColor={color} />;
+  // Icons only repeat the words beside them, so screen readers skip them.
+  return (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
+      <SymbolView name={symbol} size={size} tintColor={color} />
+    </View>
+  );
 }
 
 /** The scroll view comes first so large titles collapse and the tab bar never covers content. */
@@ -49,6 +55,8 @@ export function Screen({ children, footer }: { children: ReactNode; footer?: Rea
 type TProps = { children: ReactNode; kind?: 'title' | 'headline' | 'body' | 'soft' | 'large'; live?: boolean; center?: boolean };
 export function T({ children, kind = 'body', live, center }: TProps) {
   const c = useColors();
+  const spoken = Children.toArray(children).every((part) => typeof part !== 'object') ? Children.toArray(children).join('') : '';
+  useAnnounce(live ? spoken : '');
   return (
     <Text
       accessibilityRole={kind === 'title' || kind === 'headline' ? 'header' : undefined}
@@ -140,9 +148,9 @@ export function Item({ label, detail, onPress, large, tone, trailing }: ItemProp
   return (
     <View style={styles.itemRow}>
       <Pressable
-        accessibilityRole={onPress ? 'button' : 'text'}
-        accessibilityLabel={detail ? `${label}. ${detail}` : label}
-        disabled={!onPress}
+        accessible={!!onPress}
+        accessibilityRole={onPress ? 'button' : undefined}
+        accessibilityLabel={onPress ? (detail ? `${label}. ${detail}` : label) : undefined}
         onPress={onPress}
         style={({ pressed }) => [styles.item, large && styles.itemLarge, pressed && { backgroundColor: c.field }]}
       >
@@ -199,7 +207,7 @@ export function HeaderButton({ label, onPress, disabled, icon, spoken }: { label
       style={[styles.header, { opacity: disabled ? 0.35 : 1 }]}
     >
       {icon ? <Icon name={icon} size={18} color={c.accent} /> : null}
-      <Text style={[styles.headline, { color: c.accent }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={1.6} style={[styles.headline, { color: c.accent }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -212,20 +220,30 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={c.soft}
-        style={[styles.input, props.multiline && styles.multiline, { color: c.text, backgroundColor: c.cell }]}
+        style={[styles.input, props.multiline && styles.multiline, { color: c.text, backgroundColor: c.cell, borderColor: c.edge }]}
         {...props}
       />
     </View>
   );
 }
 
+/** The whole row flips the switch, so there is a large target to hit. */
 export function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   const c = useColors();
   return (
-    <View style={[styles.item, styles.toggle]}>
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value }}
+      aria-checked={value}
+      onPress={() => onChange(!value)}
+      style={[styles.item, styles.toggle]}
+    >
       <Text style={[styles.body, styles.fill, { color: c.text }]}>{label}</Text>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} />
-    </View>
+      <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
+        <Switch value={value} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -278,7 +296,7 @@ const styles = StyleSheet.create({
   button: { minHeight: 56, flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontSize: 17, fontWeight: '600', textAlign: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 8 },
-  input: { minHeight: 52, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17 },
+  input: { minHeight: 52, borderWidth: 1, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17 },
   multiline: { minHeight: 140, textAlignVertical: 'top' },
   banner: { borderRadius: 14, borderWidth: 1, padding: 16 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
