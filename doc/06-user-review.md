@@ -67,7 +67,7 @@ We measure it with a written set of hostile questions, and publish the results:
 
 ### Can it be trusted?
 Not for a real family yet. Before first use the app says plainly:
-- recordings go to Deepgram and note text goes to xAI
+- recordings go to Deepgram and note text goes to Google
 - it is not a medical device and does not call anyone by itself
 - everything can be deleted with one action
 

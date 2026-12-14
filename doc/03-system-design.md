@@ -38,7 +38,7 @@ flowchart LR
     Files[(Audio files)]
   end
   STT[Deepgram]
-  LLM[Grok]
+  LLM[Gemini]
 
   UI --> API
   API --> STT

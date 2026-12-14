@@ -1,0 +1,26 @@
+{
+  "name": "right-here",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "server",
+    "app"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "server": "npm start -w server",
+    "app": "npm start -w app",
+    "web": "npm run web -w app",
+    "seed": "npm run seed -w server",
+    "hostile": "npm run hostile -w server",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p server && tsc --noEmit -p app"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

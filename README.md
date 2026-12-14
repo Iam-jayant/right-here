@@ -1,17 +1,67 @@
 # Right Here
 
-A parent's own advice about their child, available to whoever is caring for the child right now.
+A parent's own advice about their child, available to whoever is caring for the child right now. Mum speaks short notes; a babysitter or grandparent asks, and gets her words back. **The AI picks which note answers. It never writes advice.** All data here is made up.
 
-Status: design complete, app not built yet.
+## Run it
 
-## Documents
-1. [Idea brief](doc/01-Right-Here-Idea-brief.md)
-2. [ADR-001: stack](doc/02-ADR-001-stack.md)
-3. [System design](doc/03-system-design.md)
-4. [Roadmap](doc/04-roadmap.md)
-5. [Failure modes](doc/05-failure-modes.md)
-6. [Review from the user's side](doc/06-user-review.md)
-7. [Technical design](doc/07-technical-design.md)
+Needs Node 24 or newer.
 
-## Development process
-Research on what parents and caretakers struggle with, then an idea brief, then a stack decision and design, then building with AI coding tools, riskiest parts first.
+```bash
+npm install
+npm run server     # terminal 1
+npm run web        # terminal 2, or: npm run app  and scan the QR code with Expo Go
+```
+
+On the first screen enter the family code `maya-home`. Mum mode PIN: `2468`.
+
+For real voice and matching, copy `.env.example` to `.env` and add `DEEPGRAM_API_KEY` and `GEMINI_API_KEY`. Without them the app still runs: you type instead of speaking, and notes are matched by shared words. On a phone, use the same Wi-Fi and allow Node through the firewall.
+
+`npm test` runs the tests, `npm run hostile` asks hard questions, `npm run seed` restores the sample data.
+
+## User flow
+
+```mermaid
+flowchart TD
+  M[Mum: PIN] --> N[Speak or type a note] --> C[Check the words] --> S[(Guide)]
+  Q[Caretaker taps a situation, types or talks] --> E{Emergency?}
+  E -- yes --> P[Mum's steps, word for word]
+  E -- no --> D{Medicine or dose?}
+  D -- yes --> P2[Only her steps, or Call Mum]
+  D -- no --> F{Covered by a note?}
+  F -- yes --> A[Her words, date and voice]
+  F -- no --> G[Not told: Call Mum] --> B[Question goes back to Mum] --> N
+```
+
+## Architecture
+
+```mermaid
+flowchart LR
+  App[Expo app<br/>saved guide, emergency rules] -->|HTTP + family code| API[Node + Hono]
+  API --> DB[(SQLite + audio files)]
+  API -->|audio| DG[Deepgram]
+  API --> R[Emergency and dose rules] --> L[Gemini models, tried in turn] --> K[Quote checker]
+  L -.->|all unavailable| W[Word search, labelled] -.-> K
+```
+
+The quote checker rejects any quote that is not in the named note; the screen text is cut from the stored note.
+
+## How it was built
+
+Research on parents and caretakers, then an idea brief, stack and system design, then building with Claude Code, riskiest parts first, with tests and a set of hostile questions.
+
+## Where it breaks
+
+| Case | Today | Next |
+| --- | --- | --- |
+| A real quote that does not fit the question | Note title and full text shown, with Call Mum | Second relevance check, measured |
+| Emergency in unusual words | Phrase rules, model flag, button always visible | Phrases reviewed by a clinician |
+| "He is not having a seizure" | Steps shown anyway, on purpose | Handle negation |
+| Speech heard wrongly | Words shown to check before saving | Highlight uncertain words |
+| All models out of quota | Word search, labelled; may miss or pick loosely | Paid tier |
+| Server unreachable | Saved notes, emergency steps and calling work | Offline search |
+| Family code or PIN shared | PIN limited to five tries | Accounts, access that expires |
+| Free Gemini tier | Google may use what is sent; made-up data only | Paid tier before real use |
+
+## Left out
+
+Several children, languages other than English, live voice conversation, automatic calls, encryption at rest, user accounts, splitting long notes, follow-up questions to Mum and a practice mode. Not yet tested: phone recording, screen readers, very large text, and real parents.

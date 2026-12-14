@@ -14,6 +14,7 @@ Forces:
 - A new person must get it running in a few commands.
 - All data is made up.
 - Gemini and Grok API keys are available.
+- Model quotas are small, so running out must not stop the app.
 
 ## Decision
 
@@ -22,14 +23,14 @@ Forces:
 | App | Expo (React Native) with TypeScript; also runs on web |
 | Audio | `expo-audio` to record and play, `expo-speech` to read aloud |
 | Speech to text | Deepgram Nova-3, pre-recorded |
-| Language model | Grok, called only from the backend, strict JSON output |
+| Language model | Gemini, called only from the backend, JSON schema output, with a fallback chain |
 | Backend | Node 24, TypeScript, Hono |
 | Database | SQLite through Node's built-in `node:sqlite` |
 | Audio files | Local disk on the backend |
 | Validation | Zod on every request and every model reply |
 | Tests | Vitest, plus a script of hostile questions |
 
-The speech and model providers each sit behind one small interface, so either can be swapped. Only one of each is built.
+The speech and model providers each sit behind one small interface, so either can be swapped.
 
 ## The key rule
 
@@ -52,12 +53,14 @@ At $0.0043 per minute, $200 covers far more audio than this project needs.
 
 ### Language model
 
+Changed during the build: Grok was chosen first, but the paid balance was low.
+
 | Option | For | Against |
 | --- | --- | --- |
-| Grok | Paid key already available | Structured output must be tested on the chosen model |
-| Gemini free tier | No cost | [Free-tier content is used to improve Google's products](https://ai.google.dev/gemini-api/docs/pricing); unsuitable for a child's health details |
+| Gemini | Existing key; free allowance | On a free-tier key [content is used to improve Google's products](https://ai.google.dev/gemini-api/docs/pricing), so made-up data only |
+| Grok | Paid terms | Low balance |
 
-The model name is a setting. Start with a low-latency Grok model and test it against the hostile questions before fixing it. A second provider is out of scope.
+**Fallback:** `gemini-3.5-flash-lite` (15 a minute, 500 a day on this key), then `gemini-3.6-flash` and `gemini-3.8-flash` (5 a minute, 20 a day), then a word search on our server, labelled on screen. A failed model is rested for a minute. When the word search finds nothing it says it could not check, never that Mum did not say it.
 
 ### Voice style
 
@@ -87,6 +90,6 @@ The model name is a setting. Start with a low-latency Grok model and test it aga
 ## Still to verify
 
 1. [ ] Expo SDK 58 is the latest release, but store support in Expo Go is not confirmed. Test on a real phone first; fall back to SDK 57 or a development build.
-2. [ ] The chosen Grok model returns valid JSON for our schema.
+2. [ ] Each Gemini model returns valid JSON for our schema.
 3. [ ] Deepgram handles noisy and mixed-language speech well enough.
 4. [ ] Audio recorded on web and on the phone are both accepted.

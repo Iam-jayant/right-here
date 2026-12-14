@@ -1,0 +1,9 @@
+node_modules/
+.env
+data/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+*.log
+.claude/

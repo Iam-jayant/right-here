@@ -9,23 +9,23 @@ Work in order. If work falls behind, cut from the bottom. Voice notes, answers w
 - [x] Write the [technical design](07-technical-design.md)
 
 ## Prove the risky parts first
-- [ ] Set up the project, `.gitignore` and `.env.example`
+- [x] Set up the project, `.gitignore` and `.env.example`
 - [ ] Run an Expo app on a real phone and record audio
-- [ ] Turn that recording into text with Deepgram
-- [ ] Get valid structured output from Grok, including "not covered"
+- [x] Turn that recording into text with Deepgram
+- [ ] Get valid structured output from Gemini, including "not covered"
 
 ## Build, in this order
-- [ ] Emergency steps and Call Mum, working offline
-- [ ] Store notes and audio, with a PIN on every change
-- [ ] Mum: record, correct, save
-- [ ] Help screen with situation buttons
-- [ ] `/ask` with emergency rules, dose rules and the quote checker
-- [ ] Ask by voice or text, with "Still not better"
-- [ ] "In my own words" card
+- [x] Emergency steps and Call Mum, working offline
+- [x] Store notes and audio, with a PIN on every change
+- [x] Mum: record, correct, save
+- [x] Help screen with situation buttons
+- [x] `/ask` with emergency rules, dose rules and the quote checker
+- [x] Ask by voice or text, with "Still not better"
+- [x] "In my own words" card
 
 ## Then
-- [ ] Guided start and unanswered questions for Mum
-- [ ] First-run notice on data use, and delete everything
+- [x] Guided start and unanswered questions for Mum
+- [x] First-run notice on data use, and delete everything
 
 ## Last, cut first
 - [ ] Split long notes, ask follow-ups, warn on disagreements

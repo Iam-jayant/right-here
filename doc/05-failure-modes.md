@@ -19,7 +19,8 @@ These are expected from the design. Nothing here is tested yet; update each row 
 | Trying to trick the model | It can only return note IDs and quotes | Could surface an unrelated note | |
 | Caretaker tries to edit | PIN needed | A shared PIN (guessing is limited to five tries) | Real accounts |
 | No internet or server down | Saved guide on the phone: emergency steps, situation buttons, Call Mum | No new answers; no voice playback | Offline note search |
-| Speech or model service down | Type instead; situation buttons and Call Mum stay | No answer to a new question | A second provider |
+| Speech service down | Type instead | No voice | A second provider |
+| Every model down or out of quota | Labelled word search; situation buttons and Call Mum | May miss or pick loosely | Paid tier |
 | Someone else learns the family code | Code needed to read anything | They can read the whole guide | Accounts, access that expires |
 | Double tap on save or ask | Disable while sending; ignore repeats | | |
 | Guide nearly empty | Guided start; "not covered" and Call Mum | Mum may skip it | Remind her before she goes out |
