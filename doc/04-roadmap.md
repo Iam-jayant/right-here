@@ -6,6 +6,7 @@ Work in order. If work falls behind, cut from the bottom. Voice notes, answers w
 - [x] Fix the demo story, child and family
 - [x] List what is in and what is left out
 - [x] Finalize the stack
+- [x] Write the [technical design](07-technical-design.md)
 
 ## Prove the risky parts first
 - [ ] Set up the project, `.gitignore` and `.env.example`

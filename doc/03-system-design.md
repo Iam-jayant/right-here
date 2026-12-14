@@ -60,46 +60,7 @@ API keys stay on the server. The app never holds them.
 
 Add and Guide need the PIN. Audio never plays by itself. An answer offers "Still not better", which shows the next matching note if there is one, and Call Mum.
 
-## Data
-
-| Table | Fields |
-| --- | --- |
-| `child` | name, mum's phone, emergency number, PIN hash |
-| `note` | id, text, title, transcript as heard, audio file, created, updated, deleted, edited flag, author (mum or child) |
-| `emergency_protocol` | id, trigger words, ordered steps, confirmed at |
-| `question_log` | question, outcome, note ids shown, time |
-
-The question log lets Mum see what was asked and add what was missing.
-
-## API
-
-| Route | Who | Purpose |
-| --- | --- | --- |
-| `POST /transcribe` | both | Audio to text |
-| `POST /ask` | caretaker | Question to answer |
-| `GET /emergency` | caretaker | Protocols and phone numbers |
-| `GET /notes` | both | List notes |
-| `POST /notes`, `PATCH /notes/:id`, `DELETE /notes/:id` | Mum | Manage notes |
-| `PUT /emergency/:id` | Mum | Manage protocols |
-| `GET /questions` | Mum | What was asked |
-
-## Answering a question
-
-1. Code checks the question for emergency words. A match shows the protocol at once, with no model call.
-2. Code checks for medicine or dose words. These only ever show Mum's confirmed protocol or **Call Mum**.
-3. The model receives the question and all current notes, and returns:
-
-```json
-{ "status": "answered | not_covered | emergency",
-  "matches": [{ "noteId": "n_12", "quote": "exact words from the note" }],
-  "conflict": false }
-```
-
-4. Code rejects any unknown note ID or any quote not found in that note.
-5. If nothing valid is left, the answer is "not covered".
-6. If two notes disagree, both are shown, newest first, with a warning.
-
-If the model or network fails, the app says so and still offers the emergency button, Call Mum and the full note list.
+Data model, API and the answer pipeline are in the [technical design](07-technical-design.md).
 
 ## Accessibility
 
