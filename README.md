@@ -5,12 +5,17 @@ A parent's own advice about their child, for whoever is looking after the child 
 ## Run it (Node 24+)
 
 ```bash
+git clone https://github.com/Iam-jayant/right-here.git
+cd right-here
 npm install
-npm run server   # terminal 1
-npm run web      # terminal 2, or: npm run app, then scan with Expo Go on the same Wi-Fi
+cp .env.example .env      # Windows: copy .env.example .env
+npm run server            # terminal 1: backend on port 8787
+npm run app               # terminal 2: Expo, shows a QR code
 ```
 
-Family code `maya-home`, Mum's PIN `2468`. For real voice and matching, copy `.env.example` to `.env` and add `DEEPGRAM_API_KEY` and `GEMINI_API_KEY`; without them you type, and notes are matched by shared words. `npm test` runs the tests, `npm run hostile` asks 21 hard questions, `npm run seed` resets the sample data.
+**On a phone:** install Expo Go (SDK 58), join the same Wi-Fi and scan the QR code. Allow Node through the firewall. If it cannot reach the server, enter `http://<computer-IP>:8787` on the setup screen. **In a browser:** `npm run web`. The app step is the same as `cd app && npx expo start`; add `-c` to clear its cache.
+
+Family code `maya-home`, Mum's PIN `2468`. For real voice and matching add `DEEPGRAM_API_KEY` and `GEMINI_API_KEY` to `.env`; without them you type, and notes are matched by shared words. `npm test` runs the tests, `npm run hostile` asks 21 hard questions, `npm run seed` resets the sample data. More in the [write-up](WRITEUP.md).
 
 ## User flow
 
