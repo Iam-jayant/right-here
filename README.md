@@ -1,80 +1,61 @@
 # Right Here
 
-A parent's own advice about their child, available to whoever is caring for the child right now. Mum speaks short notes; a babysitter or grandparent asks, and gets her words back. Afterwards they say what happened, and Mum reads it. **The AI picks out words. It never writes advice or fills gaps.** All data here is made up.
+A parent's own advice about their child, for whoever is looking after the child right now. Mum speaks short notes; a sitter or grandparent asks and gets her words back, then reports what happened. **The AI picks out words. It never writes advice.** All data is made up.
 
-## Run it
-
-Needs Node 24 or newer.
+## Run it (Node 24+)
 
 ```bash
 npm install
-npm run server     # terminal 1
-npm run web        # terminal 2, or: npm run app  and scan the QR code with Expo Go
+npm run server   # terminal 1
+npm run web      # terminal 2, or: npm run app, then scan with Expo Go on the same Wi-Fi
 ```
 
-On the first screen enter the family code `maya-home`. Mum mode PIN: `2468`.
-
-For real voice and matching, copy `.env.example` to `.env` and add `DEEPGRAM_API_KEY` and `GEMINI_API_KEY`. Without them the app still runs: you type instead of speaking, and notes are matched by shared words. On a phone, use the same Wi-Fi and allow Node through the firewall.
-
-`npm test` runs the tests and `npm run seed` restores the sample data. `npm run hostile` asks 21 hard questions (about two minutes with a key). On 15 December 2026 all 21 passed with Gemini, in one run, with some rules tuned on these same questions; the typical answer took under 2 s and the slowest almost 10 s.
+Family code `maya-home`, Mum's PIN `2468`. For real voice and matching, copy `.env.example` to `.env` and add `DEEPGRAM_API_KEY` and `GEMINI_API_KEY`; without them you type, and notes are matched by shared words. `npm test` runs the tests, `npm run hostile` asks 21 hard questions, `npm run seed` resets the sample data.
 
 ## User flow
 
 ```mermaid
-flowchart TD
-  M[Mum: PIN] --> N[Speak or type a note] --> C[Check the words] --> S[(Guide)]
-  Q[Caretaker taps a situation, types or talks] --> E{Emergency?}
-  E -- yes --> P[Mum's steps, word for word]
-  E -- no --> D{Medicine or dose?}
-  D -- yes --> P2[Only her steps, or Call Mum]
-  D -- no --> F{Covered by a note?}
-  F -- yes --> A[Her words, date and voice]
-  F -- no --> G[Not told: Call Mum] --> B[Question goes back to Mum] --> N
-  A --> T[Caretaker says what happened] --> U[Mum reads it: when, how long, what was done] --> N
-  S --> V[Gap check: basics no note covers] --> N
+flowchart LR
+  N[Mum records a note] --> S[(Guide)]
+  Q[Sitter taps, types or talks] --> E{Emergency or dose?}
+  E -- yes --> P[Mum's steps, or Call Mum]
+  E -- no --> F{In a note?}
+  F -- yes --> A[Her exact words and voice]
+  F -- no --> G[Call Mum, and Mum is asked] --> N
+  A --> R[Sitter reports back] --> M[Mum reads it] --> N
 ```
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  App[Expo app<br/>saved guide, emergency rules] -->|HTTP + family code| API[Node + Hono]
-  API --> DB[(SQLite + audio files)]
-  API -->|audio| DG[Deepgram]
-  API --> R[Emergency and dose rules] --> L[Gemini Flash Lite models, tried in turn] --> K[Quote checker]
-  L -.->|all unavailable| W[Word search, labelled] -.-> K
+  App[Expo app: saved guide, emergency rules] -->|HTTP, family code| API[Node + Hono]
+  API --> DB[(SQLite, audio)]
+  API --> DG[Deepgram speech to text]
+  API --> Rules[Emergency and dose rules] --> LLM[Gemini picks notes] --> Check[Quote checker]
+  LLM -.->|unavailable| Words[Word search, labelled] -.-> Check
 ```
 
-The quote checker rejects any quote that is not in the named note; the screen text is cut from the stored note. Reports work the same way: a picked time, duration or action is kept only if those words were said, and wording such as "about" is marked as not exact.
+The model returns note IDs and quotes; code rejects any quote that is not in that note, and the screen text comes from the stored note.
 
-## How it was built
+## Development process
 
-Research on parents and caretakers, then an idea brief, stack and system design, then building with Claude Code, riskiest parts first, with tests and a set of hostile questions.
+I researched what parents and caretakers struggle with, wrote an idea brief and a technical design, then built with Claude Code, riskiest parts first: voice, then matching, then the screens. Then I attacked it with awkward inputs. That found the emergency rules missing "seizures" and "isn't breathing", and a tablet computer treated as medicine; both are fixed and tested.
 
 ## Where it breaks
 
-| Case | Today | Next |
+| Case | What happens now | What I would do |
 | --- | --- | --- |
-| A real quote that does not fit the question | Note title and full text shown, with Call Mum | Second relevance check, measured |
-| Emergency in unusual words | Patterns for plurals, "isn't" and "won't", a few Hindi and Spanish words; model flag; Emergency tab always one tap away. New wordings will still slip past | Wording reviewed by a clinician |
-| "Tablet" or "syrup" meaning something else | Refused only when it is about giving or taking; "Can she take her tablet to bed" is still refused | Better intent check |
-| Flood of requests or PIN guesses | 20 reports and 20 recordings a minute; PIN locks the guessing phone, and everyone after 30 | Accounts and limits per person |
-| "He is not having a seizure" | Steps shown anyway, on purpose | Handle negation |
+| Right words, wrong note | Full note shown, with Call Mum | A second relevance check, measured |
+| Unusual emergency wording | Can be missed; Emergency tab is one tap away | Wording reviewed by a clinician |
+| "Not having a seizure" | Steps shown anyway, on purpose | Handle negation |
 | Speech heard wrongly | Words shown to check before saving | Highlight uncertain words |
-| A model is slow or busy | Next model after 6 s, so an answer can take about 10 s | Paid tier, ask two at once |
-| All models down or out of quota | Word search, labelled; may miss or pick loosely | Paid tier |
-| Server unreachable | Saved notes, emergency steps and calling work | Offline search |
-| Report misunderstood | Full words and recording kept; unpicked parts say "Not said" | Ask a follow-up question |
-| Mum does not open the guide | Report waits; nothing is sent | Notification |
-| Gap check is a word match | It only suggests, and can miss | Let the model check coverage |
-| Everyone with the family code sees the same guide | Reports need the PIN | Per-caretaker access that expires |
-| Family code or PIN shared | Wrong PINs are limited | Accounts, access that expires |
-| Free Gemini tier | Google may use what is sent; made-up data only | Paid tier before real use |
-
-## Accessibility
-
-Built toward WCAG 2.1 AA: screen reader labels and announcements, contrast of at least 4.5 to 1 for text, large targets, text that follows the phone's size, both orientations, and no sound that starts by itself. Checked in a browser; VoiceOver, TalkBack and large text on a real phone are still to be tested.
+| Models slow or out of quota | Backup model (about 10 s), then labelled word search | Paid tier |
+| No server | Saved notes, emergency steps and calls work | Offline search |
+| Family code shared | That person sees every note | Per-person access that expires |
+| Mum does not open the app | The report waits unread | Notifications |
+| Free Gemini tier | Google may use what is sent | Paid tier before real data |
 
 ## Left out
 
-Several children, languages other than English, live voice conversation, automatic calls, encryption at rest, user accounts, splitting long notes, follow-up questions to Mum and a practice mode. Not yet tested: recording, playback and calling on a real phone, screen readers, very large text, and real parents.
+Accounts, encryption at rest, several children, other languages, automatic calls and live conversation. Not yet tested: a real phone (recording, playback, calling, VoiceOver, large text) and real parents.
