@@ -58,4 +58,4 @@ I researched what parents and caretakers struggle with, wrote an idea brief and 
 
 ## Left out
 
-Accounts, encryption at rest, several children, other languages, automatic calls and live conversation. Not yet tested: a real phone (recording, playback, calling, VoiceOver, large text) and real parents.
+Accounts, encryption at rest, several children, other languages, automatic calls and live conversation. Tried by hand on an iPhone. Not yet tested: VoiceOver, very large text, Android and real parents.
