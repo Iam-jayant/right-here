@@ -1,6 +1,6 @@
 # Right Here
 
-A parent's own advice about their child, available to whoever is caring for the child right now. Mum speaks short notes; a babysitter or grandparent asks, and gets her words back. **The AI picks which note answers. It never writes advice.** All data here is made up.
+A parent's own advice about their child, available to whoever is caring for the child right now. Mum speaks short notes; a babysitter or grandparent asks, and gets her words back. Afterwards they say what happened, and Mum reads it. **The AI picks out words. It never writes advice or fills gaps.** All data here is made up.
 
 ## Run it
 
@@ -30,6 +30,8 @@ flowchart TD
   D -- no --> F{Covered by a note?}
   F -- yes --> A[Her words, date and voice]
   F -- no --> G[Not told: Call Mum] --> B[Question goes back to Mum] --> N
+  A --> T[Caretaker says what happened] --> U[Mum reads it: when, how long, what was done] --> N
+  S --> V[Gap check: basics no note covers] --> N
 ```
 
 ## Architecture
@@ -43,7 +45,7 @@ flowchart LR
   L -.->|all unavailable| W[Word search, labelled] -.-> K
 ```
 
-The quote checker rejects any quote that is not in the named note; the screen text is cut from the stored note.
+The quote checker rejects any quote that is not in the named note; the screen text is cut from the stored note. Reports work the same way: a picked time, duration or action is kept only if those words were said, and wording such as "about" is marked as not exact.
 
 ## How it was built
 
@@ -60,6 +62,10 @@ Research on parents and caretakers, then an idea brief, stack and system design,
 | A model is slow or busy | Next model after 6 s, so an answer can take about 10 s | Paid tier, ask two at once |
 | All models down or out of quota | Word search, labelled; may miss or pick loosely | Paid tier |
 | Server unreachable | Saved notes, emergency steps and calling work | Offline search |
+| Report misunderstood | Full words and recording kept; unpicked parts say "Not said" | Ask a follow-up question |
+| Mum does not open the guide | Report waits; nothing is sent | Notification |
+| Gap check is a word match | It only suggests, and can miss | Let the model check coverage |
+| Everyone with the family code sees the same guide | Reports need the PIN | Per-caretaker access that expires |
 | Family code or PIN shared | PIN limited to five tries | Accounts, access that expires |
 | Free Gemini tier | Google may use what is sent; made-up data only | Paid tier before real use |
 

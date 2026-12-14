@@ -3,8 +3,8 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import {
-  normalize, noteInputSchema, protocolInputSchema,
-  type Child, type Note, type NoteInput, type Protocol, type ProtocolInput, type Question,
+  findEmergency, normalize, noteInputSchema, plainPicks, protocolInputSchema, quoteFrom, reportInputSchema, REPORT_FIELDS,
+  type Child, type Note, type NoteInput, type Report, type ReportInput, type Protocol, type ProtocolInput, type Question,
 } from '@right-here/shared';
 import { sign } from './auth';
 
@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS protocol (id TEXT PRIMARY KEY, title TEXT NOT NULL,
   triggers TEXT NOT NULL, steps TEXT NOT NULL, confirmed_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS question (id TEXT PRIMARY KEY, text TEXT NOT NULL, outcome TEXT NOT NULL,
   note_ids TEXT NOT NULL, asked_at TEXT NOT NULL, resolved_at TEXT);
+CREATE TABLE IF NOT EXISTS report (id TEXT PRIMARY KEY, text TEXT NOT NULL, audio_id TEXT,
+  fields TEXT NOT NULL, opened TEXT NOT NULL, emergency INTEGER NOT NULL, created_at TEXT NOT NULL, read_at TEXT);
 `;
 
 type Row = Record<string, any>;
@@ -67,6 +69,12 @@ export function openStore(dataDir: string, secret: string) {
          mum_phone = excluded.mum_phone, emergency_number = excluded.emergency_number`,
     ).run(c.name, c.mumName, c.mumPhone, c.emergencyNumber, pinHash ?? childRow()?.pin_hash ?? '');
   }
+
+  const audioLink = (id: string) => `/audio/${id}?k=${sign(`audio:${id}`, secret)}`;
+  const toReport = (r: Row): Report => ({
+    id: r.id, text: r.text, fields: JSON.parse(r.fields), opened: JSON.parse(r.opened), emergencyWords: !!r.emergency,
+    audioPath: r.audio_id ? audioLink(r.audio_id) : null, createdAt: r.created_at, readAt: r.read_at,
+  });
 
   return {
     audioDir,
@@ -137,10 +145,29 @@ export function openStore(dataDir: string, secret: string) {
     sweepAudio(olderThanMs = 86_400_000) {
       const cutoff = new Date(Date.now() - olderThanMs).toISOString();
       const rows = db.prepare(
-        'SELECT id FROM audio WHERE created_at < ? AND id NOT IN (SELECT audio_id FROM note WHERE audio_id IS NOT NULL)',
+        'SELECT id FROM audio WHERE created_at < ? AND id NOT IN (SELECT audio_id FROM note WHERE audio_id IS NOT NULL UNION SELECT audio_id FROM report WHERE audio_id IS NOT NULL)',
       ).all(cutoff) as Row[];
       rows.forEach((r) => removeAudio(r.id));
     },
+
+    /** `picked` is what a model chose; only words really in the report are kept. */
+    saveReport(id: string, input: ReportInput, picked: Record<string, unknown>) {
+      const r = reportInputSchema.parse(input);
+      if (r.audioId && !audioRow(r.audioId)) throw new Error('unknown_audio');
+      const plain = plainPicks(r.text);
+      const fields = Object.fromEntries(REPORT_FIELDS.map((f) => {
+        const chosen = typeof picked[f] === 'string' ? (picked[f] as string) : '';
+        return [f, quoteFrom(r.text, chosen) ?? quoteFrom(r.text, plain[f])];
+      }));
+      // A second send of the same report changes nothing.
+      db.prepare(
+        'INSERT OR IGNORE INTO report (id, text, audio_id, fields, opened, emergency, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      ).run(id, r.text, r.audioId, JSON.stringify(fields), JSON.stringify(r.opened),
+        Number(!!findEmergency(r.text, this.protocols())), new Date().toISOString());
+    },
+    reports: (): Report[] => (db.prepare('SELECT * FROM report ORDER BY created_at DESC').all() as Row[]).map(toReport),
+    markReportRead: (id: string) =>
+      void db.prepare('UPDATE report SET read_at = ? WHERE id = ? AND read_at IS NULL').run(new Date().toISOString(), id),
 
     logQuestion(text: string, outcome: string, noteIds: string[]) {
       if (outcome === 'not_covered') {
@@ -162,7 +189,7 @@ export function openStore(dataDir: string, secret: string) {
     /** Removes everything Mum added. The PIN stays so she can start again. */
     deleteEverything() {
       (db.prepare('SELECT id FROM audio').all() as Row[]).forEach((r) => removeAudio(r.id));
-      db.exec('DELETE FROM note; DELETE FROM protocol; DELETE FROM question;');
+      db.exec('DELETE FROM note; DELETE FROM protocol; DELETE FROM question; DELETE FROM report;');
       saveChild({ name: 'your child', mumName: 'Mum', mumPhone: '', emergencyNumber: '911' });
     },
     close: () => db.close(),

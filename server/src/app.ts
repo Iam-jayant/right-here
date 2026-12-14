@@ -5,14 +5,14 @@ import { Hono, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { z } from 'zod';
-import { askInputSchema, childInputSchema, idSchema, noteInputSchema, protocolInputSchema, type Guide } from '@right-here/shared';
+import { askInputSchema, reportInputSchema, childInputSchema, idSchema, noteInputSchema, protocolInputSchema, type Guide } from '@right-here/shared';
 import { answer } from './answer/pipeline';
 import { checkPin, createPinGate, issueToken, safeEqual, sign, validToken } from './auth';
 import type { Config } from './config';
 import type { Store } from './db';
-import type { Selector, Transcriber } from './providers/types';
+import type { Extractor, Selector, Transcriber } from './providers/types';
 
-type Deps = { config: Config; store: Store; select: Selector; backup?: Selector; transcribe: Transcriber; log?: (line: string) => void };
+type Deps = { config: Config; store: Store; select: Selector; backup?: Selector; extract?: Extractor; transcribe: Transcriber; log?: (line: string) => void };
 
 class Problem extends Error {
   constructor(public status: 400 | 401 | 404 | 413 | 429 | 502, public code: string, message: string) {
@@ -20,7 +20,7 @@ class Problem extends Error {
   }
 }
 
-export function createApp({ config, store, select, backup, transcribe, log }: Deps) {
+export function createApp({ config, store, select, backup, extract, transcribe, log }: Deps) {
   const app = new Hono();
   const pinGate = createPinGate();
   let recentAsks: number[] = [];
@@ -128,6 +128,27 @@ export function createApp({ config, store, select, backup, transcribe, log }: De
     }, backup);
     if (!practice) store.logQuestion(question, result.status, result.matches.map((m) => m.note.id));
     return c.json(result);
+  });
+
+  // Anyone looking after the child can report; only Mum can read reports.
+  app.post('/reports/:id', async (c) => {
+    const id = paramId(c.req.param('id'));
+    const input = reportInputSchema.parse(await c.req.json());
+    const picked = ((await extract?.(input.text).catch(() => ({}))) ?? {}) as Record<string, unknown>;
+    try {
+      store.saveReport(id, input, picked);
+    } catch (error) {
+      if (error instanceof Error && error.message === 'unknown_audio') {
+        throw new Problem(400, 'unknown_audio', 'That recording is gone. Please record again.');
+      }
+      throw error;
+    }
+    return c.json({ ok: true });
+  });
+  app.get('/reports', mum, (c) => c.json(store.reports()));
+  app.post('/reports/:id/read', mum, (c) => {
+    store.markReportRead(paramId(c.req.param('id')));
+    return c.json({ ok: true });
   });
 
   app.put('/notes/:id', mum, async (c) => {

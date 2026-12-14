@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { findEmergency, isDoseQuestion, locateQuote, type AskResult, type Guide } from '@right-here/shared';
+import { findEmergency, findGaps, isDoseQuestion, locateQuote, type AskResult, type Guide, type Report } from '@right-here/shared';
 import { createApp } from '../src/app';
 import type { Config } from '../src/config';
 import { openStore, type Store } from '../src/db';
@@ -123,6 +123,42 @@ describe('fallback', () => {
     app = createApp({ config, store, select: chain([{ name: 'a', select: down }]), backup: fakeSelector, transcribe: fakeTranscriber });
     expect(await ask('She is covering her ears and rocking')).toMatchObject({ status: 'answered', basic: true });
     expect((await ask('Can she swim in the pool?')).status).toBe('unavailable');
+  });
+});
+
+describe('report back', () => {
+  const said = 'He had a fit around 8:40, lasted a couple minutes, I turned him on his side.';
+  const send = (id: string, text: string) => call(`/reports/${id}`, 'POST', { text, opened: ['Seizure'] });
+  const list = async () => (await (await call('/reports', 'GET', undefined, await unlock())).json()) as Report[];
+
+  it('keeps only words that were said and marks vague ones', async () => {
+    app = createApp({
+      config, store, select: fakeSelector, transcribe: fakeTranscriber,
+      extract: async () => ({ time: '8:40', duration: 'a couple minutes', happened: 'He had a fit', done: 'gave him medicine' }),
+    });
+    await send('r-one-1', said);
+    await send('r-one-1', said);
+    const reports = await list();
+    expect(reports).toHaveLength(1);
+    expect(reports[0]!.fields.time).toEqual({ words: '8:40', approximate: true });
+    expect(reports[0]!.fields.duration?.approximate).toBe(true);
+    expect(reports[0]!.fields.done).toBeNull();
+    expect(reports[0]!.emergencyWords).toBe(true);
+  });
+  it('still saves the words when the model fails, and hides reports without the PIN', async () => {
+    app = createApp({ config, store, select: fakeSelector, transcribe: fakeTranscriber, extract: async () => { throw new Error('down'); } });
+    expect((await send('r-two-1', said)).status).toBe(200);
+    expect((await call('/reports')).status).toBe(401);
+    expect((await list())[0]!.fields.time?.words).toBe('8:40');
+  });
+});
+
+describe('gap check', () => {
+  it('suggests only basics that no note covers', () => {
+    const ids = findGaps('Maya', store.notes(), store.protocols()).map((g) => g.id);
+    expect(ids).toContain('allergy');
+    expect(ids).not.toContain('sleep');
+    expect(findGaps('Maya', [], []).map((g) => g.id)[0]).toBe('emergency');
   });
 });
 

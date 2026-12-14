@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { findEmergency, type AskResult, type Guide } from '@right-here/shared';
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ApiError, loadConnection, request, saveConnection, type Connection } from './api';
 
 export type Asked = { question: string; result: AskResult };
@@ -20,6 +20,10 @@ type Value = {
   change: <T = unknown>(path: string, method: string, json?: unknown) => Promise<T>;
   unlock: (pin: string) => Promise<void>;
   lock: () => void;
+  /** Instructions opened on this phone since the last report. */
+  opened: () => string[];
+  noteOpened: (title: string) => void;
+  clearOpened: () => void;
 };
 
 const Context = createContext<Value | null>(null);
@@ -33,6 +37,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [problem, setProblem] = useState('');
   const [token, setToken] = useState<string | null>(null);
   const [asked, setAsked] = useState<Asked | null>(null);
+
+  const seen = useRef(new Set<string>());
+  const noteOpened = useCallback((title: string) => void seen.current.add(title), []);
 
   const load = useCallback(async (c: Connection) => {
     if (!c.code) return false;
@@ -106,6 +113,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setToken(session.token);
     },
     lock: () => setToken(null),
+    noteOpened,
+    opened: () => [...seen.current].slice(-20),
+    clearOpened: () => seen.current.clear(),
   };
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

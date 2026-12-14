@@ -16,6 +16,8 @@ export default function Layout() {
             <Stack.Screen name="add" options={{ title: 'New note' }} />
             <Stack.Screen name="protocol" options={{ title: 'Emergency steps' }} />
             <Stack.Screen name="details" options={{ title: 'Names and numbers' }} />
+            <Stack.Screen name="report" options={{ title: 'What happened' }} />
+            <Stack.Screen name="report-view" options={{ title: 'Report' }} />
             <Stack.Screen name="setup" options={{ title: 'Right Here', headerLargeTitle: true }} />
           </Stack>
         </StoreProvider>

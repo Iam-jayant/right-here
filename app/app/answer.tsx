@@ -1,6 +1,6 @@
 import type { Match, Note } from '@right-here/shared';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAnnounce } from '../src/a11y';
 import { useStore } from '../src/store';
@@ -38,7 +38,7 @@ function MumNote({ note, quote, mumName }: { note: Note; quote?: Match; mumName:
 }
 
 export default function Answer() {
-  const { guide, asked } = useStore();
+  const { guide, asked, noteOpened } = useStore();
   const params = useLocalSearchParams<{ note?: string }>();
   const [index, setIndex] = useState(0);
   const tapped = guide?.notes.find((n) => n.id === params.note);
@@ -46,6 +46,9 @@ export default function Answer() {
   const match = result?.matches[index];
   const shown = tapped ?? match?.note;
   useAnnounce(shown ? `${shown.title}. ${shown.body}` : '');
+  useEffect(() => {
+    if (shown) noteOpened(shown.title);
+  }, [shown, noteOpened]);
   if (!guide) return null;
   const { child } = guide;
   const more = !!result && index + 1 < result.matches.length;

@@ -1,6 +1,6 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Speech from 'expo-speech';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useStore } from '../../../src/store';
 import { hues } from '../../../src/theme';
@@ -60,12 +60,16 @@ function Timer() {
 
 export default function Emergency() {
   const c = useColors();
-  const { guide } = useStore();
+  const { guide, noteOpened } = useStore();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const child = guide?.child;
   const all = guide?.protocols ?? [];
   // The steps that matched a question come first; the others stay available.
   const shown = [...all].sort((a, b) => Number(b.id === id) - Number(a.id === id));
+  const first = shown[0]?.title;
+  useFocusEffect(useCallback(() => {
+    if (first) noteOpened(`Emergency steps: ${first}`);
+  }, [first, noteOpened]));
   const [reading, setReading] = useState<string | null>(null);
   useEffect(() => () => void Speech.stop(), []);
 
@@ -100,6 +104,7 @@ export default function Emergency() {
           />
         </Card>
       ))}
+      {child ? <Button label={`Tell ${child.mumName} what happened`} onPress={() => router.push('/report')} /> : null}
     </Screen>
   );
 }

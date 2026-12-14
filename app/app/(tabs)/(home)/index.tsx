@@ -62,6 +62,11 @@ export default function Home() {
           {own.map((n) => <T key={n.id}>{n.body}</T>)}
         </Card>
       ) : null}
+      <Button
+        icon={{ ios: 'square.and.pencil', other: 'edit_note' }}
+        label={`Tell ${child.mumName} what happened`}
+        onPress={() => router.push('/report')}
+      />
       {guide.demo ? <T kind="soft" center>Demo mode: made-up data, simple matching.</T> : null}
     </Screen>
   );

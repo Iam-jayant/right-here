@@ -1,4 +1,4 @@
-import type { Question } from '@right-here/shared';
+import { findGaps, type Question, type Report } from '@right-here/shared';
 import { Stack, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { request } from '../../../src/api';
@@ -9,10 +9,13 @@ import { HeaderButton, Item, Screen, Section, T, confirm } from '../../../src/ui
 export default function GuideScreen() {
   const { guide, token, connection, change, lock } = useStore();
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [reports, setReports] = useState<Report[]>([]);
   const [message, setMessage] = useState('');
 
   const loadQuestions = useCallback(() => {
-    if (token) request<Question[]>(connection, '/questions', { token }).then(setQuestions, (e) => setMessage(e.message));
+    if (!token) return;
+    request<Question[]>(connection, '/questions', { token }).then(setQuestions, (e) => setMessage(e.message));
+    request<Report[]>(connection, '/reports', { token }).then(setReports, (e) => setMessage(e.message));
   }, [connection, token]);
   useFocusEffect(loadQuestions);
 
@@ -28,6 +31,27 @@ export default function GuideScreen() {
         }}
       />
       {message ? <T live>{message}</T> : null}
+
+      <Section title="What happened">
+        {reports.slice(0, 10).map((r) => (
+          <Item
+            key={r.id}
+            label={`${r.readAt ? '' : 'New: '}${new Date(r.createdAt).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}${r.emergencyWords ? ', mentions an emergency' : ''}`}
+            detail={r.text}
+            onPress={() => router.push({ pathname: '/report-view', params: { id: r.id } })}
+          />
+        ))}
+      </Section>
+
+      <Section title="Worth adding" note="Basics your notes may not cover yet.">
+        {findGaps(guide.child.name, guide.notes, guide.protocols).map((gap) => (
+          <Item
+            key={gap.id}
+            label={gap.question}
+            onPress={() => (gap.id === 'emergency' ? router.push('/protocol') : router.push({ pathname: '/add', params: { prompt: gap.question } }))}
+          />
+        ))}
+      </Section>
 
       <Section title="To answer" note="Someone asked these and your notes did not cover them.">
         {questions.map((q) => (

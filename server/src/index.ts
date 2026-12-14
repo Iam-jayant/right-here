@@ -7,7 +7,7 @@ import { openStore } from './db';
 import { deepgram } from './providers/deepgram';
 import { fakeSelector, fakeTranscriber } from './providers/fake';
 import { chain } from './providers/chain';
-import { gemini } from './providers/gemini';
+import { gemini, geminiExtractor } from './providers/gemini';
 import { seed } from './seed';
 
 const config = loadConfig();
@@ -23,6 +23,7 @@ const app = createApp({
     ? fakeSelector
     : chain(config.geminiModels.map((name) => ({ name, select: gemini(config.geminiKey, name) })), { log: console.log }),
   backup: config.geminiKey ? fakeSelector : undefined,
+  extract: config.geminiKey ? geminiExtractor(config.geminiKey, config.geminiModels) : undefined,
   transcribe: !config.deepgramKey ? fakeTranscriber : deepgram(config.deepgramKey),
   log: console.log,
 });

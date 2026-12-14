@@ -10,7 +10,7 @@ const PROMPTS = ['What upsets {name}?', 'What helps {name} calm down?', 'What mu
 
 export default function Add() {
   const { guide, token, change } = useStore();
-  const params = useLocalSearchParams<{ id?: string; question?: string; questionId?: string }>();
+  const params = useLocalSearchParams<{ id?: string; question?: string; questionId?: string; prompt?: string }>();
   const existing = guide?.notes.find((n) => n.id === params.id);
   // Made once, so pressing save twice writes one note.
   const [id] = useState(() => existing?.id ?? newId('n'));
@@ -19,7 +19,7 @@ export default function Add() {
   const [audioId, setAudioId] = useState(existing?.audioId ?? null);
   const [isSituation, setSituation] = useState(existing?.isSituation ?? false);
   const [byChild, setByChild] = useState(existing?.author === 'child');
-  const [prompt, setPrompt] = useState('');
+  const [prompt, setPrompt] = useState(params.prompt ?? '');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
 
