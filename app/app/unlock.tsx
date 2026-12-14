@@ -4,7 +4,7 @@ import { useStore } from '../src/store';
 import { Button, Field, Screen, T } from '../src/ui';
 
 export default function Unlock() {
-  const { unlock } = useStore();
+  const { unlock, guide } = useStore();
   const { next } = useLocalSearchParams<{ next?: string }>();
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
@@ -21,8 +21,9 @@ export default function Unlock() {
 
   return (
     <Screen>
-      <T>Only Mum can change the guide.</T>
-      <Field label="PIN" value={pin} onChangeText={setPin} secureTextEntry keyboardType="number-pad" maxLength={12} onSubmitEditing={submit} autoFocus />
+      <T kind="title">Hello, {guide?.child.mumName ?? 'Mum'}</T>
+      <T kind="soft">Only you can change the guide.</T>
+      <Field label="PIN" value={pin} onChangeText={setPin} secureTextEntry keyboardType="number-pad" textContentType="oneTimeCode" maxLength={12} onSubmitEditing={submit} autoFocus />
       {error ? <T live>{error}</T> : null}
       <Button kind="primary" label="Open" disabled={!pin} onPress={submit} />
     </Screen>

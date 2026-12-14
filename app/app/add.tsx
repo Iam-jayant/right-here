@@ -1,11 +1,11 @@
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { newId } from '../src/api';
 import { useStore } from '../src/store';
-import { Button, Field, Row, Screen, T } from '../src/ui';
+import { Button, Field, Item, Screen, Section, T, Toggle, confirm } from '../src/ui';
 import { TalkButton } from '../src/voice';
 
-const PROMPTS = ['What upsets {name}?', 'What helps {name} calm down?', 'What must never happen?', 'How does bedtime go?', 'What does {name} eat when upset?'];
+const PROMPTS = ['What upsets {name}?', 'What helps {name} calm down?', 'What must never happen?', 'How does bedtime go?'];
 
 export default function Add() {
   const { guide, token, change } = useStore();
@@ -18,17 +18,18 @@ export default function Add() {
   const [audioId, setAudioId] = useState(existing?.audioId ?? null);
   const [isSituation, setSituation] = useState(existing?.isSituation ?? false);
   const [byChild, setByChild] = useState(existing?.author === 'child');
+  const [prompt, setPrompt] = useState('');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
 
   if (!token) return <Redirect href={{ pathname: '/unlock', params: { next: 'add' } }} />;
   const name = guide?.child.name ?? 'your child';
+  const heading = params.question ? `Someone asked: “${params.question}”` : prompt;
 
-  async function save() {
+  async function run(work: () => Promise<unknown>) {
     setSaving(true);
     try {
-      await change(`/notes/${id}`, 'PUT', { title, body, audioId, isSituation: isSituation && !byChild, author: byChild ? 'child' : 'mum' });
-      if (params.questionId) await change(`/questions/${params.questionId}/resolve`, 'POST');
+      await work();
       router.back();
     } catch (e) {
       // The words stay on screen until they are saved.
@@ -36,36 +37,46 @@ export default function Add() {
       setSaving(false);
     }
   }
+  const save = () => run(async () => {
+    await change(`/notes/${id}`, 'PUT', { title, body, audioId, isSituation: isSituation && !byChild, author: byChild ? 'child' : 'mum' });
+    if (params.questionId) await change(`/questions/${params.questionId}/resolve`, 'POST');
+  });
 
   return (
-    <Screen
-      footer={<Button kind="primary" label={saving ? 'Saving…' : 'This is right. Save'} disabled={saving || !body.trim()} onPress={save} />}
-    >
-      {params.question ? <T kind="heading">Someone asked: “{params.question}”</T> : (
-        <>
-          <T kind="soft">Not sure what to say? Pick a question and answer it.</T>
-          <Row>
-            {PROMPTS.map((p) => p.replaceAll('{name}', name)).map((p) => (
-              <Button key={p} label={p} onPress={() => setMessage(p)} />
-            ))}
-          </Row>
-        </>
-      )}
-      {message ? <T kind="heading" live>{message}</T> : null}
+    <Screen footer={<Button kind="primary" label={saving ? 'Saving' : 'This is right. Save'} disabled={saving || !body.trim()} onPress={save} />}>
+      <Stack.Screen options={{ title: existing ? 'Edit note' : 'New note' }} />
+      {heading ? <T kind="title">{heading}</T> : null}
       <TalkButton
-        label="Say it"
+        label="Hold or tap, and say it"
         maxSeconds={120}
         onHeard={(heard) => {
           setAudioId(heard.audioId);
           if (!heard.text) return setMessage('Your voice is saved. Voice to text is off in demo mode, so type the words.');
           setBody(heard.text);
-          setMessage('Check the words below before saving.');
+          setMessage('Check the words before saving.');
         }}
       />
+      {message ? <T live center>{message}</T> : null}
       <Field label="What should the person looking after them do?" value={body} onChangeText={setBody} multiline maxLength={2000} />
       <Field label="Short title (optional)" value={title} onChangeText={setTitle} maxLength={80} />
-      <Button label={`Show as a button on the home screen: ${isSituation ? 'Yes' : 'No'}`} onPress={() => setSituation(!isSituation)} />
-      <Button label={`These are ${name}'s own words: ${byChild ? 'Yes' : 'No'}`} onPress={() => setByChild(!byChild)} />
+      <Section>
+        <Toggle label="Show on the first screen" value={isSituation} onChange={setSituation} />
+        <Toggle label={`These are ${name}'s own words`} value={byChild} onChange={setByChild} />
+      </Section>
+      {!existing && !params.question && !body ? (
+        <Section title="Not sure what to say?">
+          {PROMPTS.map((p) => p.replaceAll('{name}', name)).map((p) => <Item key={p} label={p} onPress={() => setPrompt(p)} />)}
+        </Section>
+      ) : null}
+      {existing ? (
+        <Section>
+          <Item
+            danger
+            label="Delete note"
+            onPress={() => confirm('Delete this note?', 'The words and the recording will be removed.', 'Delete', () => run(() => change(`/notes/${id}`, 'DELETE')))}
+          />
+        </Section>
+      ) : null}
     </Screen>
   );
 }

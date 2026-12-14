@@ -1,0 +1,49 @@
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { newId } from '../src/api';
+import { useStore } from '../src/store';
+import { Button, Field, Item, Screen, Section, T, confirm } from '../src/ui';
+
+const split = (text: string, by: RegExp) => text.split(by).map((s) => s.trim()).filter(Boolean);
+
+export default function ProtocolScreen() {
+  const { guide, token, change } = useStore();
+  const params = useLocalSearchParams<{ id?: string }>();
+  const existing = guide?.protocols.find((p) => p.id === params.id);
+  const [id] = useState(() => existing?.id ?? newId('p'));
+  const [title, setTitle] = useState(existing?.title ?? '');
+  const [triggers, setTriggers] = useState(existing?.triggers.join(', ') ?? '');
+  const [steps, setSteps] = useState(existing?.steps.join('\n') ?? '');
+  const [message, setMessage] = useState('');
+
+  if (!token) return <Redirect href="/unlock" />;
+  const run = (p: Promise<unknown>) => p.then(() => router.back(), (e) => setMessage(e.message));
+  const ready = title.trim() && split(triggers, /,/).length && split(steps, /\n/).length;
+
+  return (
+    <Screen
+      footer={
+        <Button
+          kind="primary"
+          label="I have checked these steps. Save"
+          disabled={!ready}
+          onPress={() => run(change(`/protocols/${id}`, 'PUT', { title, triggers: split(triggers, /,/), steps: split(steps, /\n/) }))}
+        />
+      }
+    >
+      {message ? <T live>{message}</T> : null}
+      <Field label="Name of the emergency" value={title} onChangeText={setTitle} />
+      <Field label="Words that should show these steps, separated by commas" value={triggers} onChangeText={setTriggers} autoCapitalize="none" />
+      <Field label="Steps, one per line. Best copied from your doctor's plan" value={steps} onChangeText={setSteps} multiline />
+      {existing ? (
+        <Section>
+          <Item
+            danger
+            label="Delete these steps"
+            onPress={() => confirm('Delete these steps?', 'The person looking after your child will no longer see them.', 'Delete', () => run(change(`/protocols/${id}`, 'DELETE')))}
+          />
+        </Section>
+      ) : null}
+    </Screen>
+  );
+}
