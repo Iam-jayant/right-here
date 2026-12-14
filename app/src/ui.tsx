@@ -1,9 +1,9 @@
 import * as Haptics from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { Children, type ReactNode } from 'react';
-import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, type ColorValue, type TextInputProps } from 'react-native';
+import { Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions, type ColorValue, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useColors } from './theme';
+import { hues, useColors, type Hue } from './theme';
 
 export { useColors };
 
@@ -77,6 +77,55 @@ export function Section({ title, note, children }: { title?: string; note?: stri
         ))}
       </View>
       {note ? <Text style={[styles.note, { color: c.soft }]}>{note}</Text> : null}
+    </View>
+  );
+}
+
+/** A white glyph in a solid circle, as in Apple's Home app. */
+export function Badge({ icon, hue, size = 44 }: { icon: IconName; hue: Hue; size?: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: hues[hue], alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={icon} size={size * 0.52} color="#FFFFFF" />
+    </View>
+  );
+}
+
+/** Tiles sit two across, and one across when the phone's text size is large. */
+export function Grid({ children }: { children: ReactNode }) {
+  const { fontScale, width } = useWindowDimensions();
+  const single = fontScale > 1.3 || width < 340;
+  return (
+    <View style={styles.grid}>
+      {Children.toArray(children).map((child, i) => <View key={i} style={single ? styles.cellFull : styles.cellHalf}>{child}</View>)}
+    </View>
+  );
+}
+
+export function Tile({ label, icon, hue, onPress }: { label: string; icon: IconName; hue: Hue; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.tile, { backgroundColor: c.cell, transform: [{ scale: pressed ? 0.96 : 1 }] }]}
+    >
+      <Badge icon={icon} hue={hue} />
+      <Text style={[styles.tileLabel, { color: c.text }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** A rounded card with an optional round icon beside its title. */
+export function Card({ title, icon, hue, children }: { title: string; icon: IconName; hue: Hue; children: ReactNode }) {
+  const c = useColors();
+  return (
+    <View style={[styles.card, { backgroundColor: c.cell }]}>
+      <View style={styles.cardHead}>
+        <Badge icon={icon} hue={hue} />
+        <Text accessibilityRole="header" style={[styles.cardTitle, styles.fill, { color: c.text }]}>{title}</Text>
+      </View>
+      {children}
     </View>
   );
 }
@@ -232,4 +281,12 @@ const styles = StyleSheet.create({
   input: { minHeight: 52, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 14, fontSize: 17 },
   multiline: { minHeight: 140, textAlignVertical: 'top' },
   banner: { borderRadius: 14, borderWidth: 1, padding: 16 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
+  cellHalf: { width: '48.4%' },
+  cellFull: { width: '100%' },
+  tile: { flexGrow: 1, minHeight: 124, borderRadius: 22, padding: 14, gap: 12, justifyContent: 'space-between' },
+  tileLabel: { fontSize: 17, lineHeight: 22, fontWeight: '600' },
+  card: { borderRadius: 22, padding: 16, gap: 16 },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  cardTitle: { fontSize: 20, lineHeight: 25, fontWeight: '600' },
 });

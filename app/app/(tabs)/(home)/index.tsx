@@ -2,8 +2,20 @@ import { Redirect, Stack, router } from 'expo-router';
 import { useState } from 'react';
 import { useSend } from '../../../src/send';
 import { useStore } from '../../../src/store';
-import { Banner, Button, HeaderButton, Item, Screen, Section, T, dial } from '../../../src/ui';
+import type { Hue } from '../../../src/theme';
+import { Banner, Button, Card, Grid, HeaderButton, Screen, T, Tile, dial, type IconName } from '../../../src/ui';
 import { AskBar } from '../../../src/voice';
+
+/** A picture and colour for a situation, so it can be found without reading closely. */
+function look(title: string): { icon: IconName; hue: Hue } {
+  const t = title.toLowerCase();
+  if (/loud|noise|ear/.test(t)) return { icon: { ios: 'ear.fill', other: 'hearing' }, hue: 'orange' };
+  if (/eat|food|drink|meal/.test(t)) return { icon: { ios: 'fork.knife', other: 'restaurant' }, hue: 'green' };
+  if (/bed|sleep|night/.test(t)) return { icon: { ios: 'moon.fill', other: 'bedtime' }, hue: 'indigo' };
+  if (/bath|wash|swim|water/.test(t)) return { icon: { ios: 'drop.fill', other: 'water_drop' }, hue: 'teal' };
+  if (/leav|out|car|school|shop/.test(t)) return { icon: { ios: 'figure.walk', other: 'directions_walk' }, hue: 'blue' };
+  return { icon: { ios: 'heart.fill', other: 'favorite' }, hue: 'pink' };
+}
 
 export default function Home() {
   const { ready, connection, guide, offline, problem, refresh } = useStore();
@@ -39,15 +51,17 @@ export default function Home() {
       <AskBar busy={busy} onSend={send} onNote={setNote} />
       {note ? <T kind="soft" live>{note}</T> : null}
       {offline ? <Banner>No connection. These notes, emergency steps and calling still work.</Banner> : null}
-      <Section title="Quick help">
+      <Grid>
         {situations.map((n) => (
-          <Item key={n.id} large label={n.title} onPress={() => router.push({ pathname: '/answer', params: { note: n.id } })} />
+          <Tile key={n.id} label={n.title} {...look(n.title)} onPress={() => router.push({ pathname: '/answer', params: { note: n.id } })} />
         ))}
-      </Section>
+      </Grid>
       {situations.length === 0 ? <T kind="soft">{child.mumName} has not added any situations yet.</T> : null}
-      <Section title={`${child.name}’s own words`}>
-        {own.map((n) => <Item key={n.id} label={n.body} />)}
-      </Section>
+      {own.length ? (
+        <Card title={`${child.name}’s own words`} icon={{ ios: 'person.fill', other: 'person' }} hue="blue">
+          {own.map((n) => <T key={n.id}>{n.body}</T>)}
+        </Card>
+      ) : null}
       {guide.demo ? <T kind="soft" center>Demo mode: made-up data, simple matching.</T> : null}
     </Screen>
   );

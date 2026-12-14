@@ -7,6 +7,10 @@ const palettes = {
   dark: { bg: '#000000', cell: '#1C1C1E', field: '#2C2C2E', text: '#FFFFFF', soft: '#AEAEB2', line: '#38383A', accent: '#409CFF', onAccent: '#00152B', red: '#FF6961', mark: '#1D4470' },
 };
 
+/** Apple's system colours, used only for the round icons on tiles and cards. */
+export const hues = { orange: '#FF9500', green: '#34C759', indigo: '#5856D6', blue: '#007AFF', teal: '#30B0C7', pink: '#FF2D55', red: '#FF3B30' };
+export type Hue = keyof typeof hues;
+
 export const useColors = () => palettes[useColorScheme() === 'dark' ? 'dark' : 'light'];
 
 export function useNavigationTheme() {

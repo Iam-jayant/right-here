@@ -5,7 +5,7 @@ import { openStore, type Store } from './db';
 
 /** Made-up sample data. No real person or record. */
 export function seed(store: Store, pin: string) {
-  store.saveChild({ name: 'Maya', mumName: 'Dana', mumPhone: '+1 555 0100', emergencyNumber: '112' }, hashPin(pin));
+  store.saveChild({ name: 'Maya', mumName: 'Dana', mumPhone: '+1 555 0100', emergencyNumber: '911' }, hashPin(pin));
   store.setPinHash(hashPin(pin));
   const at = (day: number) => `2026-12-${String(day).padStart(2, '0')}T18:00:00.000Z`;
   const note = (id: string, day: number, title: string, body: string, isSituation = true, author: 'mum' | 'child' = 'mum') =>

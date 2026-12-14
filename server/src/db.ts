@@ -163,7 +163,7 @@ export function openStore(dataDir: string, secret: string) {
     deleteEverything() {
       (db.prepare('SELECT id FROM audio').all() as Row[]).forEach((r) => removeAudio(r.id));
       db.exec('DELETE FROM note; DELETE FROM protocol; DELETE FROM question;');
-      saveChild({ name: 'your child', mumName: 'Mum', mumPhone: '', emergencyNumber: '112' });
+      saveChild({ name: 'your child', mumName: 'Mum', mumPhone: '', emergencyNumber: '911' });
     },
     close: () => db.close(),
   };
