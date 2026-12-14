@@ -17,7 +17,7 @@ export function seed(store: Store, pin: string) {
   note('seed-own', 9, 'About me', 'I like my blue blanket and the fox book. I do not like the vacuum cleaner. Please ask before you touch me.', false, 'child');
   store.saveProtocol('seed-seizure', {
     title: 'Seizure',
-    triggers: ['seizure', 'fit', 'fitting', 'shaking all over', 'jerking'],
+    triggers: ['seizure', 'a fit', 'fitting', 'shaking all over', 'jerking'],
     steps: [
       'Note the time it started.',
       'Move hard things away from her. Turn her on her side.',

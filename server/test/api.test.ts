@@ -69,6 +69,37 @@ describe('access', () => {
   });
 });
 
+describe('limits', () => {
+  it('locks only the phone that guessed wrong', async () => {
+    let phone = 'guesser';
+    app = createApp({ config, store, select: fakeSelector, transcribe: fakeTranscriber, clientId: () => phone });
+    for (let i = 0; i < 5; i++) await call('/session', 'POST', { pin: '0000' });
+    expect((await call('/session', 'POST', { pin: '2468' })).status).toBe(429);
+    phone = 'mum';
+    expect((await call('/session', 'POST', { pin: '2468' })).status).toBe(200);
+  });
+  it('locks everyone after thirty spread-out guesses', async () => {
+    let n = 0;
+    app = createApp({ config, store, select: fakeSelector, transcribe: fakeTranscriber, clientId: () => `p${n}` });
+    for (n = 0; n < 30; n++) await call('/session', 'POST', { pin: '0000' });
+    n = 99;
+    expect((await call('/session', 'POST', { pin: '2468' })).status).toBe(429);
+  });
+  it('caps reports and recordings in a minute', async () => {
+    const reports = [];
+    for (let i = 0; i < 25; i++) reports.push((await call(`/reports/r-many-${i}`, 'POST', { text: 'x' })).status);
+    expect(reports.filter((s) => s === 200)).toHaveLength(20);
+    const clips = [];
+    for (let i = 0; i < 25; i++) {
+      clips.push((await app.request('/transcribe', { method: 'POST', headers: { 'x-family-code': 'maya-home', 'content-type': 'audio/wav' }, body: new Uint8Array(1000) })).status);
+    }
+    expect(clips.filter((s) => s === 200)).toHaveLength(20);
+  });
+  it('refuses an oversized body', async () => {
+    expect((await call('/ask', 'POST', { question: 'a'.repeat(100_000) })).status).toBe(413);
+  });
+});
+
 describe('asking', () => {
   it('answers a covered question with words cut from the note', async () => {
     const r = await ask('She is covering her ears and rocking. What do I do?');

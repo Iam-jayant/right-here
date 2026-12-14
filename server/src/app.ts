@@ -1,18 +1,28 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { Hono, type MiddlewareHandler } from 'hono';
+import { getConnInfo } from '@hono/node-server/conninfo';
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { z } from 'zod';
 import { askInputSchema, reportInputSchema, childInputSchema, idSchema, noteInputSchema, protocolInputSchema, type Guide } from '@right-here/shared';
 import { answer } from './answer/pipeline';
-import { checkPin, createPinGate, issueToken, safeEqual, sign, validToken } from './auth';
+import { checkPin, createLimit, createPinGate, issueToken, safeEqual, sign, validToken } from './auth';
 import type { Config } from './config';
 import type { Store } from './db';
 import type { Extractor, Selector, Transcriber } from './providers/types';
 
-type Deps = { config: Config; store: Store; select: Selector; backup?: Selector; extract?: Extractor; transcribe: Transcriber; log?: (line: string) => void };
+/** The phone's network address; tests have none. */
+function addressOf(c: Context): string {
+  try {
+    return getConnInfo(c).remote.address ?? 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
+type Deps = { clientId?: (c: Context) => string; config: Config; store: Store; select: Selector; backup?: Selector; extract?: Extractor; transcribe: Transcriber; log?: (line: string) => void };
 
 class Problem extends Error {
   constructor(public status: 400 | 401 | 404 | 413 | 429 | 502, public code: string, message: string) {
@@ -20,10 +30,14 @@ class Problem extends Error {
   }
 }
 
-export function createApp({ config, store, select, backup, extract, transcribe, log }: Deps) {
+export function createApp({ config, store, select, backup, extract, transcribe, log, clientId = addressOf }: Deps) {
   const app = new Hono();
   const pinGate = createPinGate();
-  let recentAsks: number[] = [];
+  // Each of these costs quota or credit.
+  const modelAsks = createLimit(25);
+  const recordings = createLimit(20);
+  const reports = createLimit(20);
+  const tooMany = (instead: string) => new Problem(429, 'too_many', `Too many at once. Wait a minute, ${instead}`);
 
   app.use('*', cors());
   app.use('*', async (c, next) => {
@@ -81,6 +95,11 @@ export function createApp({ config, store, select, backup, extract, transcribe, 
   });
 
   app.use('*', family);
+  const small = bodyLimit({
+    maxSize: 64 * 1024,
+    onError: (c) => c.json({ error: { code: 'too_long', message: 'That is too long.' } }, 413),
+  });
+  app.use('*', (c, next) => (c.req.path === '/transcribe' ? next() : small(c, next)));
 
   app.get('/guide', (c) => {
     const guide: Guide = { child: store.child()!, notes: store.notes(), protocols: store.protocols(), demo: config.demo };
@@ -89,9 +108,10 @@ export function createApp({ config, store, select, backup, extract, transcribe, 
 
   app.post('/session', async (c) => {
     const { pin } = z.object({ pin: z.string().max(12) }).parse(await c.req.json());
-    if (pinGate.locked()) throw new Problem(429, 'pin_locked', 'Too many wrong tries. Wait five minutes.');
+    const client = clientId(c);
+    if (pinGate.locked(client)) throw new Problem(429, 'pin_locked', 'Too many wrong tries. Wait five minutes.');
     const ok = checkPin(pin, store.pinHash());
-    pinGate.record(ok);
+    pinGate.record(client, ok);
     if (!ok) throw new Problem(401, 'wrong_pin', 'That PIN is not right.');
     return c.json(issueToken(config.secret));
   });
@@ -105,6 +125,7 @@ export function createApp({ config, store, select, backup, extract, transcribe, 
     if (!mime.startsWith('audio/')) throw new Problem(400, 'not_audio', 'That was not a recording.');
     const audio = new Uint8Array(await c.req.arrayBuffer());
     if (audio.length < 800) throw new Problem(400, 'too_short', 'That recording is empty. Hold on a little longer.');
+    if (!recordings()) throw tooMany('or type instead.');
     let heard;
     try {
       heard = await transcribe(audio, mime);
@@ -120,10 +141,7 @@ export function createApp({ config, store, select, backup, extract, transcribe, 
     const { question, practice } = askInputSchema.parse(await c.req.json());
     const result = await answer(question, store.notes(), store.protocols(), async (q, notes) => {
       // The limit counts model calls only, so emergency answers are never blocked.
-      const now = Date.now();
-      recentAsks = recentAsks.filter((t) => now - t < 60_000);
-      if (recentAsks.length >= 25) throw new Error('rate_limited');
-      recentAsks.push(now);
+      if (!modelAsks()) throw new Error('rate_limited');
       return select(q, notes);
     }, backup);
     if (!practice) store.logQuestion(question, result.status, result.matches.map((m) => m.note.id));
@@ -134,6 +152,7 @@ export function createApp({ config, store, select, backup, extract, transcribe, 
   app.post('/reports/:id', async (c) => {
     const id = paramId(c.req.param('id'));
     const input = reportInputSchema.parse(await c.req.json());
+    if (!reports()) throw tooMany('then save again.');
     const picked = ((await extract?.(input.text).catch(() => ({}))) ?? {}) as Record<string, unknown>;
     try {
       store.saveReport(id, input, picked);

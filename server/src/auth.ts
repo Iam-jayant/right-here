@@ -29,18 +29,45 @@ export function validToken(token: string, secret: string, now = Date.now()): boo
   return safeEqual(mac, sign(`session:${expires}`, secret));
 }
 
-/** Five wrong PINs lock entry for five minutes. */
-export function createPinGate(limit = 5, lockMs = 5 * 60_000) {
-  let fails = 0;
-  let lockedUntil = 0;
+/**
+ * Five wrong PINs lock that phone for five minutes, so a guess elsewhere cannot lock Mum out.
+ * Thirty wrong PINs from all phones together lock everyone, which stops spread-out guessing.
+ */
+export function createPinGate(perClient = 5, overall = 30, lockMs = 5 * 60_000) {
+  const gate = (limit: number) => {
+    let fails = 0;
+    let lockedUntil = 0;
+    return {
+      locked: (now: number) => now < lockedUntil,
+      record(ok: boolean, now: number) {
+        if (ok) fails = 0;
+        else if (++fails >= limit) {
+          lockedUntil = now + lockMs;
+          fails = 0;
+        }
+      },
+    };
+  };
+  const everyone = gate(overall);
+  const clients = new Map<string, ReturnType<typeof gate>>();
+  const of = (client: string) => clients.get(client) ?? clients.set(client, gate(perClient)).get(client)!;
   return {
-    locked: (now = Date.now()) => now < lockedUntil,
-    record(ok: boolean, now = Date.now()) {
-      if (ok) fails = 0;
-      else if (++fails >= limit) {
-        lockedUntil = now + lockMs;
-        fails = 0;
-      }
+    locked: (client: string, now = Date.now()) => everyone.locked(now) || of(client).locked(now),
+    record(client: string, ok: boolean, now = Date.now()) {
+      of(client).record(ok, now);
+      // One right PIN must not reset the count of wrong ones from elsewhere.
+      if (!ok) everyone.record(false, now);
     },
+  };
+}
+
+/** Allows `limit` calls in any minute. */
+export function createLimit(limit: number, windowMs = 60_000) {
+  let recent: number[] = [];
+  return (now = Date.now()) => {
+    recent = recent.filter((t) => now - t < windowMs);
+    if (recent.length >= limit) return false;
+    recent.push(now);
+    return true;
   };
 }

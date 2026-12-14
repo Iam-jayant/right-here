@@ -56,7 +56,9 @@ Research on parents and caretakers, then an idea brief, stack and system design,
 | Case | Today | Next |
 | --- | --- | --- |
 | A real quote that does not fit the question | Note title and full text shown, with Call Mum | Second relevance check, measured |
-| Emergency in unusual words | Phrase rules, model flag, button always visible | Phrases reviewed by a clinician |
+| Emergency in unusual words | Patterns for plurals, "isn't" and "won't", a few Hindi and Spanish words; model flag; Emergency tab always one tap away. New wordings will still slip past | Wording reviewed by a clinician |
+| "Tablet" or "syrup" meaning something else | Refused only when it is about giving or taking; "Can she take her tablet to bed" is still refused | Better intent check |
+| Flood of requests or PIN guesses | 20 reports and 20 recordings a minute; PIN locks the guessing phone, and everyone after 30 | Accounts and limits per person |
 | "He is not having a seizure" | Steps shown anyway, on purpose | Handle negation |
 | Speech heard wrongly | Words shown to check before saving | Highlight uncertain words |
 | A model is slow or busy | Next model after 6 s, so an answer can take about 10 s | Paid tier, ask two at once |
@@ -66,7 +68,7 @@ Research on parents and caretakers, then an idea brief, stack and system design,
 | Mum does not open the guide | Report waits; nothing is sent | Notification |
 | Gap check is a word match | It only suggests, and can miss | Let the model check coverage |
 | Everyone with the family code sees the same guide | Reports need the PIN | Per-caretaker access that expires |
-| Family code or PIN shared | PIN limited to five tries | Accounts, access that expires |
+| Family code or PIN shared | Wrong PINs are limited | Accounts, access that expires |
 | Free Gemini tier | Google may use what is sent; made-up data only | Paid tier before real use |
 
 ## Accessibility
