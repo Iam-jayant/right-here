@@ -16,7 +16,7 @@ On the first screen enter the family code `maya-home`. Mum mode PIN: `2468`.
 
 For real voice and matching, copy `.env.example` to `.env` and add `DEEPGRAM_API_KEY` and `GEMINI_API_KEY`. Without them the app still runs: you type instead of speaking, and notes are matched by shared words. On a phone, use the same Wi-Fi and allow Node through the firewall.
 
-`npm test` runs the tests, `npm run hostile` asks hard questions, `npm run seed` restores the sample data.
+`npm test` runs the tests and `npm run seed` restores the sample data. `npm run hostile` asks 21 hard questions (about two minutes with a key). On 15 December 2026 all 21 passed with Gemini, in one run, with some rules tuned on these same questions; the typical answer took under 2 s and the slowest almost 10 s.
 
 ## User flow
 
@@ -39,7 +39,7 @@ flowchart LR
   App[Expo app<br/>saved guide, emergency rules] -->|HTTP + family code| API[Node + Hono]
   API --> DB[(SQLite + audio files)]
   API -->|audio| DG[Deepgram]
-  API --> R[Emergency and dose rules] --> L[Gemini models, tried in turn] --> K[Quote checker]
+  API --> R[Emergency and dose rules] --> L[Gemini Flash Lite models, tried in turn] --> K[Quote checker]
   L -.->|all unavailable| W[Word search, labelled] -.-> K
 ```
 
@@ -57,11 +57,12 @@ Research on parents and caretakers, then an idea brief, stack and system design,
 | Emergency in unusual words | Phrase rules, model flag, button always visible | Phrases reviewed by a clinician |
 | "He is not having a seizure" | Steps shown anyway, on purpose | Handle negation |
 | Speech heard wrongly | Words shown to check before saving | Highlight uncertain words |
-| All models out of quota | Word search, labelled; may miss or pick loosely | Paid tier |
+| A model is slow or busy | Next model after 6 s, so an answer can take about 10 s | Paid tier, ask two at once |
+| All models down or out of quota | Word search, labelled; may miss or pick loosely | Paid tier |
 | Server unreachable | Saved notes, emergency steps and calling work | Offline search |
 | Family code or PIN shared | PIN limited to five tries | Accounts, access that expires |
 | Free Gemini tier | Google may use what is sent; made-up data only | Paid tier before real use |
 
 ## Left out
 
-Several children, languages other than English, live voice conversation, automatic calls, encryption at rest, user accounts, splitting long notes, follow-up questions to Mum and a practice mode. Not yet tested: phone recording, screen readers, very large text, and real parents.
+Several children, languages other than English, live voice conversation, automatic calls, encryption at rest, user accounts, splitting long notes, follow-up questions to Mum and a practice mode. Not yet tested: recording, playback and calling on a real phone, screen readers, very large text, and real parents.
